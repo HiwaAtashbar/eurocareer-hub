@@ -1,0 +1,82 @@
+name: Daily 08:00 Germany Transformer Job Sync
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-rank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check if 08:00 in Europe/Berlin (or manual run)
+        id: timecheck
+        run: |
+          HOUR=$(TZ="Europe/Berlin" date +%H)
+          echo "Berlin hour is $HOUR"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$HOUR" = "08" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.timecheck.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        if: steps.timecheck.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Cache HuggingFace transformer models
+        if: steps.timecheck.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-e5-small-mmarco-v1
+
+      - name: Install CPU-only PyTorch and dependencies
+        if: steps.timecheck.outputs.run == 'true'
+        run: |
+          pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu torch
+          pip install --no-cache-dir -r requirements.txt
+
+      - name: Run 3-stage transformer job pipeline
+        if: steps.timecheck.outputs.run == 'true'
+        run: python fetch_daily_jobs.py
+
+      - name: Send 08:00 morning briefing (Telegram / Email)
+        if: steps.timecheck.outputs.run == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+        run: python notify_morning_briefing.py
+
+      - name: Commit updated daily_jobs.json and notification state
+        if: steps.timecheck.outputs.run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          touch notified_ids.json
+          git add daily_jobs.json notified_ids.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: daily 08:00 CET transformer feed & notification state"
+            git push
+          else
+            echo "No changes to commit"
+          fi
