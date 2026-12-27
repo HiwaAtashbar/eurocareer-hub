@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EuroCareer Hub — Transformer Job & Research Command Center</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: '#0F172A',
+            slateDark: '#1E293B',
+            brandBlue: '#2563EB',
+            brandTeal: '#0D9488',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden transition-colors duration-200">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/60 z-40 hidden lg:hidden backdrop-blur-xs"></div>
+
+  <!-- Dark Navy Left Sidebar -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-[#0F172A] text-slate-300 flex flex-col shrink-0 transition-transform duration-200 -translate-x-full lg:translate-x-0 border-r border-slate-800">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-teal-500 flex items-center justify-center text-white shadow-md">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-white font-bold text-base leading-tight tracking-tight">EuroCareer Hub</h1>
+          <p class="text-[11px] text-slate-400 font-medium">Transformer Command Center</p>
+        </div>
+      </div>
+      <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+      <div class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Command Center</div>
+      <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="sunrise" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1 text-left">Morning Briefing</span>
+        <span id="nav90Badge" class="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-teal-900/80 text-teal-300">0</span>
+      </button>
+      <button data-nav="tracker" onclick="switchView('tracker')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1 text-left">Tracker & Compare</span>
+        <span id="navCountBadge" class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300">0</span>
+      </button>
+      <button data-nav="calendar" onclick="switchView('calendar')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+        <span>Deadlines Calendar</span>
+      </button>
+
+      <div class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Application Studios</div>
+      <button data-nav="coverletter" onclick="switchView('coverletter')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="file-pen-line" class="w-4 h-4 shrink-0 text-teal-400"></i>
+        <span class="flex-1 text-left">Cover Letter Studio</span>
+      </button>
+      <button data-nav="vault" onclick="switchView('vault')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="folder-archive" class="w-4 h-4 shrink-0"></i>
+        <span>CV & Letter Vault</span>
+      </button>
+      <button data-nav="interview" onclick="switchView('interview')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="mic" class="w-4 h-4 shrink-0 text-indigo-400"></i>
+        <span>Interview AI Studio</span>
+      </button>
+    </nav>
+
+    <div class="p-3 border-t border-slate-800 space-y-2">
+      <button onclick="openScoringModal()" class="w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 transition-colors border border-slate-700/70">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+            <i data-lucide="sliders" class="w-3.5 h-3.5 text-teal-400"></i> 7-Pillar Fit Engine
+          </span>
+          <span class="text-[10px] font-mono-num text-teal-300 bg-teal-950 px-1.5 py-0.5 rounded">100%</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-snug">Hiva Atashbar, M.Sc. Ing. • DE/EU</p>
+      </button>
+      <div class="px-2 flex items-center justify-between text-[11px] text-slate-500">
+        <span>Reference Date:</span>
+        <span id="refDateLabel" class="font-mono-num text-slate-300 font-medium">2026-12-28</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div>
+          <h2 id="pageTitle" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">Morning Briefing</h2>
+          <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">3-Stage Transformer Pipeline (multilingual-e5-small + Cross-Encoder) • 08:00 CET</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="toggleDarkMode()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700" title="Toggle Light/Dark Mode">
+          <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openApiSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span class="hidden sm:inline">API Settings</span>
+        </button>
+        <button onclick="openScoringModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+          <i data-lucide="sliders" class="w-3.5 h-3.5 text-teal-500"></i>
+          <span class="hidden sm:inline">Fit Engine</span>
+        </button>
+        <button onclick="openAddEditModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Role</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto space-y-6">
+
+      <!-- ==================== VIEW 1: MORNING BRIEFING & DASHBOARD ==================== -->
+      <section id="view-dashboard" class="view-section space-y-6">
+
+        <!-- Transformer Auto-Feed Banner -->
+        <div class="bg-[#0F172A] text-white rounded-2xl p-5 border border-slate-800 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span> Daily 08:00 CET Auto-Feed
+              </span>
+              <span id="pipelineInfoPill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono-num bg-indigo-500/20 text-indigo-200 border border-indigo-500/30">
+                Stage 2: multilingual-e5-small • Stage 3: mmarco-mMiniLMv2
+              </span>
+              <span id="feedSyncStatus" class="text-xs text-slate-400 font-mono-num">Checking ./daily_jobs.json...</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold tracking-tight">Transformer-Ranked Germany & Europe Job Discovery</h3>
+            <p id="feedMetaSub" class="text-xs text-slate-400">Auto-syncs <code class="text-teal-300 font-mono-num">./daily_jobs.json</code>, displays 4-Track Max-Pooling badges, E5/Cross-Encoder telemetry, and German Market Gatekeeper flags.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="syncDailyJobsJson(false)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync daily_jobs.json
+            </button>
+            <button onclick="document.getElementById('uploadFeedInput').click()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload JSON Feed
+            </button>
+            <button onclick="requestClearSampleData()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-800/70 text-xs font-semibold transition-colors">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Sample Data
+            </button>
+            <button onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Backup JSON
+            </button>
+            <input type="file" id="uploadFeedInput" accept=".json" class="hidden" onchange="handleUploadJsonFeed(event)" />
+          </div>
+        </div>
+
+        <!-- 90%+ Priority Matches Queue -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                <i data-lucide="award" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">90%+ Priority Matches Queue</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Clean, top-ranked roles across your 4 Career Tracks with E5 & Cross-Encoder telemetry</p>
+              </div>
+            </div>
+            <button onclick="jumpToTracker90Plus()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Filter 90%+ in Tracker →</button>
+          </div>
+          <div id="priority90Queue" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- KPI Strip -->
+        <div id="kpiGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4"></div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Pipeline by Status</h3>
+              <span class="text-[11px] text-slate-400 font-medium">Doughnut</span>
+            </div>
+            <div class="h-60 relative"><canvas id="statusChart"></canvas></div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Opportunities by Career Track</h3>
+              <span class="text-[11px] text-slate-400 font-medium">4-Track Max-Pooling</span>
+            </div>
+            <div class="h-60 relative"><canvas id="trackChart"></canvas></div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Fit Score Distribution</h3>
+              <span class="text-[11px] text-slate-400 font-medium">0–100% Scale</span>
+            </div>
+            <div class="h-60 relative"><canvas id="fitChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Priority Action Center -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Upcoming Deadlines</h3>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Sorted by urgency</p>
+                </div>
+              </div>
+              <button onclick="switchView('calendar')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Open Calendar</button>
+            </div>
+            <div id="upcomingDeadlinesList" class="space-y-2.5 flex-1"></div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                  <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Follow-Up Reminders</h3>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">One-click follow-up logging</p>
+                </div>
+              </div>
+              <button onclick="switchView('tracker')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">All Roles</button>
+            </div>
+            <div id="followUpRemindersList" class="space-y-2.5 flex-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: TRACKER & MULTI-ROLE COMPARE ==================== -->
+      <section id="view-tracker" class="view-section hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="relative flex-1 min-w-[220px]">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="filterSearch" type="text" oninput="renderTracker()" placeholder="Search title, org, city, track, requirements, knockout flags..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <!-- Hide Gatekeeper Knockouts Toggle -->
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer text-xs font-semibold select-none">
+                <input id="toggleHideKnockouts" type="checkbox" onchange="renderTracker()" class="w-3.5 h-3.5 rounded accent-teal-600" />
+                <span>Hide Gatekeeper Knockouts</span>
+              </label>
+
+              <button id="compareSelectedBtn" onclick="openCompareModal()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors">
+                <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+                <span>Compare (<span id="compareSelectedCount">0</span>)</span>
+              </button>
+
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
+                <button id="btnTableMode" onclick="setTrackerMode('table')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs flex items-center gap-1.5">
+                  <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Table
+                </button>
+                <button id="btnBoardMode" onclick="setTrackerMode('board')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <i data-lucide="kanban" class="w-3.5 h-3.5"></i> Kanban
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
+            <select id="filterTrack" onchange="renderTracker()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+            <select id="filterDomain" onchange="renderTracker()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+            <select id="filterStatus" onchange="renderTracker()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+            <select id="filterLanguage" onchange="renderTracker()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="">All Languages</option>
+              <option value="English">English-primary</option>
+              <option value="German">Contains German</option>
+            </select>
+            <select id="filterSort" onchange="renderTracker()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-medium">
+              <option value="fit_desc">Sort: Fit Score (High-Low)</option>
+              <option value="ce_desc">Sort: Cross-Encoder (High-Low)</option>
+              <option value="e5_desc">Sort: E5 Semantic (High-Low)</option>
+              <option value="deadline_asc">Sort: Deadline (Soonest)</option>
+            </select>
+            <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">Min Fit: <strong id="minFitLabel" class="font-mono-num text-slate-900 dark:text-white">0</strong>%</span>
+              <input id="filterMinFit" type="range" min="0" max="95" step="5" value="0" oninput="document.getElementById('minFitLabel').textContent=this.value; renderTracker();" class="w-full accent-indigo-600" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-0.5">
+            <span id="trackerResultCount">Showing 0 opportunities</span>
+            <button onclick="resetTrackerFilters()" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">Reset Filters</button>
+          </div>
+        </div>
+
+        <!-- Table View -->
+        <div id="trackerTableContainer" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3 pl-4 pr-2 w-10">Cmp</th>
+                  <th class="py-3 px-3">Role & Organization</th>
+                  <th class="py-3 px-3">Career Track & Gatekeeper</th>
+                  <th class="py-3 px-3">Location & Lang</th>
+                  <th class="py-3 px-3 text-center">Fit + E5 / CE</th>
+                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 pr-4 pl-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="trackerTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Kanban Board View -->
+        <div id="trackerBoardContainer" class="hidden overflow-x-auto pb-2">
+          <div id="kanbanBoard" class="flex gap-4 min-w-max"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: DEADLINES CALENDAR ==================== -->
+      <section id="view-calendar" class="view-section hidden">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2">
+                <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <h3 id="calendarMonthLabel" class="text-base font-bold min-w-[160px] text-center">January 2027</h3>
+                <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button onclick="goToCalendarToday()" class="ml-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Today</button>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-medium text-slate-500">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Deadline</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span> Follow-Up</span>
+              </div>
+            </div>
+            <div class="calendar-grid text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+            </div>
+            <div id="calendarGrid" class="calendar-grid border-l border-t border-slate-100 dark:border-slate-800 mt-1"></div>
+          </div>
+
+          <div class="xl:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs flex flex-col">
+            <h3 class="text-sm font-bold mb-1">Chronological Upcoming Agenda</h3>
+            <p class="text-xs text-slate-500 mb-4">Click any item to inspect role details</p>
+            <div id="calendarAgendaList" class="space-y-2.5 overflow-y-auto max-h-[540px] pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: ANTI-CLICHÉ COVER LETTER STUDIO ==================== -->
+      <section id="view-coverletter" class="view-section hidden space-y-5">
+        <!-- Fact-Locked Profile + Hard Constraints -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
+          <button onclick="toggleProfilePanel()" class="w-full px-5 py-3.5 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100/70 dark:hover:bg-slate-800 transition-colors">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-teal-400 flex items-center justify-center">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+              </div>
+              <div class="text-left">
+                <div class="text-sm font-bold">Fact-Locked Verified Profile & Hard Constraints (Zero-Hallucination Ground Truth)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Hiva Atashbar, M.Sc. Ing. • No completed PhD, no Agile/Scrum, no C1 German claims</div>
+              </div>
+            </div>
+            <i id="profileChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-500 transition-transform"></i>
+          </button>
+          <div id="factLockedProfilePanel" class="hidden p-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs text-rose-800 dark:text-rose-200">
+              <strong>HARD CONSTRAINTS (Enforced by Prompt & Auditor):</strong> Never claim a completed PhD/Doctorate degree (coursework/exams/proposal only, undefended dissertation). Never claim Agile/Scrum experience. Never claim fluent/C1 German (currently A1-A2; English working language, Duolingo 117). Zero fabricated numbers or projects.
+            </div>
+            <textarea id="verifiedProfileTextarea" rows="10" class="w-full px-3.5 py-2.5 text-xs font-mono-num rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 leading-relaxed"></textarea>
+            <div class="flex items-center justify-between">
+              <button onclick="resetVerifiedProfile()" class="text-xs font-semibold text-slate-500 hover:underline">Restore Default Verified Profile</button>
+              <button onclick="saveVerifiedProfile()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold">Save Verified Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Left Controls -->
+          <div class="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+            <h3 class="text-sm font-bold">1. Target Opportunity & Controls</h3>
+            <select id="clRoleSelect" onchange="onClRoleChange()" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+
+            <div id="clCustomJdWrap" class="hidden space-y-2">
+              <input id="clCustomTitle" type="text" placeholder="Custom Role Title & Organization" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" />
+              <textarea id="clCustomJd" rows="4" placeholder="Paste job description & requirements..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+
+            <div id="clRolePreviewBox" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5"></div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Language</label>
+                <select id="clLanguage" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="English Standard">English Standard</option>
+                  <option value="German DIN 5008">German DIN 5008</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Strategic Angle</label>
+                <select id="clAngle" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="Computational Structural & Python">Computational Structural & Python</option>
+                  <option value="ESG, Embodied Carbon & BIM">ESG, Embodied Carbon & BIM</option>
+                  <option value="Water, Supervision & Infrastructure">Water, Supervision & Infrastructure</option>
+                  <option value="Applied Research & Data Science">Applied Research & Data Science</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="btnGenerateCoverLetter" onclick="generateAntiClicheCoverLetter()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:opacity-95 text-white text-xs sm:text-sm font-semibold shadow-sm">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span>Generate Fact-Locked Human Cover Letter</span>
+            </button>
+
+            <!-- Real-Time Auditor -->
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <i data-lucide="scan-search" class="w-4 h-4 text-teal-500"></i> Real-Time Anti-Cliché Auditor
+                </h4>
+                <span id="auditorOverallBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Idle</span>
+              </div>
+              <div id="auditorScorecard" class="space-y-2 text-xs"></div>
+              <button onclick="autoCleanCoverLetter()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">
+                <i data-lucide="eraser" class="w-3.5 h-3.5"></i> Auto-Clean Clichés & Symbols
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Editor -->
+          <div class="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs flex flex-col space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold">2. Cover Letter Editor</h3>
+                <p class="text-[11px] text-slate-500">Target: 220–340 words, direct engineering prose, zero clichés</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button onclick="copyText(document.getElementById('clEditorTextarea').value, 'Copied!')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Copy</button>
+                <button onclick="downloadCoverLetterTxt()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Download .txt</button>
+                <button onclick="saveCoverLetterToVault()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">Save to Vault</button>
+              </div>
+            </div>
+            <textarea id="clEditorTextarea" rows="18" oninput="runCoverLetterAudit()" placeholder="Select a role and click Generate, or draft directly here..." class="w-full flex-1 px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:border-indigo-500 leading-relaxed"></textarea>
+            <div id="auditorHighlightPreview" class="hidden p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs whitespace-pre-line leading-relaxed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: CV & COVER LETTER VAULT ==================== -->
+      <section id="view-vault" class="view-section hidden space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold">CV & Cover Letter Vault</h3>
+            <p class="text-xs text-slate-500">Store, search, copy, edit, and download tailored versions linked to opportunities</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input id="vaultSearch" type="text" oninput="renderVault()" placeholder="Search version, role..." class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 w-56" />
+            <button onclick="openVaultItemModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
+              <i data-lucide="file-plus" class="w-4 h-4"></i> Add Version
+            </button>
+          </div>
+        </div>
+        <div id="vaultGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- ==================== VIEW 6: INTERVIEW AI STUDIO ==================== -->
+      <section id="view-interview" class="view-section hidden space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div class="lg:col-span-5">
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Target Opportunity</label>
+            <select id="interviewRoleSelect" onchange="onInterviewRoleChange()" class="w-full px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+          </div>
+          <div class="lg:col-span-7 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3 border border-slate-200 dark:border-slate-700" id="interviewRoleSummary"></div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">Role-Specific Questions</h3>
+              <button id="btnGenerateQuestions" onclick="generateAIQuestions()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Generate
+              </button>
+            </div>
+            <div id="interviewQuestionsList" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="xl:col-span-7 space-y-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold">Fact-Locked Answer Builder</h3>
+                <div class="flex items-center gap-2">
+                  <select id="answerStyleSelect" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option value="Concise Engineering">Concise Engineering</option>
+                    <option value="STAR Evidence">STAR Evidence</option>
+                    <option value="Business/ESG Impact">Business/ESG Impact</option>
+                    <option value="Research/Analytical">Research/Analytical</option>
+                  </select>
+                  <button id="btnGenerateAnswer" onclick="generateTailoredAnswer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Draft Answer
+                  </button>
+                </div>
+              </div>
+              <textarea id="activeQuestionInput" rows="2" placeholder="Select a question or type your own..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"></textarea>
+              <div id="generatedAnswerBox" class="hidden rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Fact-Locked Draft</span>
+                  <div class="flex gap-1.5">
+                    <button onclick="copyText(document.getElementById('generatedAnswerText').textContent, 'Copied!')" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-[11px] font-semibold">Copy</button>
+                    <button onclick="saveQAToCurrentRole('ai')" class="px-2.5 py-1 rounded-lg bg-teal-600 text-[11px] font-semibold text-white">Save Q&A</button>
+                  </div>
+                </div>
+                <div id="generatedAnswerText" class="text-xs sm:text-sm whitespace-pre-line leading-relaxed"></div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold">Timed Mock Practice & Critique</h3>
+                <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <span id="timerDisplay" class="font-mono-num text-sm font-bold w-12 text-center">02:00</span>
+                  <button onclick="setTimerPreset(120)" class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600">2m</button>
+                  <button id="btnTimerToggle" onclick="toggleTimer()" class="px-2 py-0.5 text-[11px] font-semibold rounded bg-teal-600 text-white">Start</button>
+                  <button onclick="setTimerPreset(120)" class="p-1 text-slate-500"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+              <textarea id="practiceAnswerInput" rows="3" placeholder="Draft your timed response..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <button id="btnCritiqueAnswer" onclick="getAICritique()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-teal-400"></i> Get AI Feedback
+                </button>
+                <button onclick="saveQAToCurrentRole('practice')" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Save Practice Q&A</button>
+              </div>
+              <div id="critiqueResultBox" class="hidden rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 text-xs sm:text-sm whitespace-pre-line"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs">
+              <h4 class="text-sm font-bold mb-3">Saved Q&As for This Opportunity</h4>
+              <div id="savedQAList" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: COMPARE ROLES (RADAR + MATRIX) ==================== -->
+  <div id="compareModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Side-by-Side Role Comparison</h3>
+          <p class="text-xs text-slate-500">Comparing Fit Score, E5 Semantic, Cross-Encoder, Track, and Gatekeeper status</p>
+        </div>
+        <button onclick="document.getElementById('compareModal').classList.add('hidden')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 h-72 relative"><canvas id="compareRadarChart"></canvas></div>
+        <div class="lg:col-span-7 overflow-x-auto"><table id="compareMatrixTable" class="w-full text-left border-collapse text-xs"></table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT OPPORTUNITY ==================== -->
+  <div id="addEditModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="addEditModalTitle" class="text-base font-bold">Add Opportunity</h3>
+        <button onclick="closeAddEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="opportunityForm" onsubmit="saveOpportunityForm(event)" class="flex-1 overflow-y-auto p-6 space-y-4">
+        <input type="hidden" id="formId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Role Title *</label><input id="formTitle" required type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Organization *</label><input id="formOrg" required type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">City *</label><input id="formCity" required type="text" placeholder="Stuttgart" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Country *</label><input id="formCountry" required type="text" value="Germany" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Languages</label><input id="formLanguages" type="text" value="English" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Career Track (bestTrack)</label><select id="formTrack" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Domain</label><select id="formDomain" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"></select></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Status</label><select id="formStatus" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Deadline</label><input id="formDeadline" type="date" class="w-full px-3 py-2 text-xs font-mono-num rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Apply URL</label><input id="formUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold mb-1">Requirements</label><textarea id="formRequirements" rows="2" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea></div>
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <div>
+            <span class="text-xs font-semibold text-slate-500">Fit Score:</span>
+            <input id="formFitScore" type="number" min="0" max="100" value="85" class="w-16 ml-2 px-2 py-1 text-xs font-mono-num font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />%
+          </div>
+          <button type="button" onclick="autoScoreFormRole()" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold">Auto-Calculate 7-Pillar Fit</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Next Step</label><input id="formNextStep" type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Notes</label><input id="formNotes" type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeAddEditModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Save Role</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DETAIL DRAWER ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-xl h-full shadow-2xl flex flex-col overflow-hidden border-l border-slate-200 dark:border-slate-800">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 bg-slate-50 dark:bg-slate-800/50">
+        <div class="min-w-0 space-y-1">
+          <div id="detailBadgesRow" class="flex items-center gap-1.5 flex-wrap"></div>
+          <h3 id="detailTitle" class="text-base font-bold leading-snug"></h3>
+          <p id="detailOrgLoc" class="text-xs text-slate-500"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="detailEditBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+          <button id="detailDeleteBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          <button onclick="closeDetailModal()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div id="detailBody" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 7-PILLAR FIT ENGINE MODAL ==================== -->
+  <div id="scoringModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold">7-Pillar Fit Engine Weights</h3>
+        <button onclick="document.getElementById('scoringModal').classList.add('hidden')" class="p-1.5 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-3" id="scoringWeightsContainer"></div>
+      <div class="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
+        <span class="text-xs text-slate-500">Sum: <strong id="weightSumLabel" class="font-mono-num">100%</strong></span>
+        <button onclick="applyScoringWeights()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Save Weights</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== API SETTINGS MODAL (LOCALSTORAGE ONLY) ==================== -->
+  <div id="apiSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Gemini API Settings (GitHub Pages)</h3>
+        <button onclick="document.getElementById('apiSettingsModal').classList.add('hidden')" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        Optional: When hosting on GitHub Pages, paste your personal Google AI Studio Gemini API key here. It is stored <strong>only in your browser's localStorage</strong> (never committed to GitHub). Leave blank to use the built-in runtime key or deterministic offline generator.
+      </p>
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 text-xs font-mono-num rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+      <div class="flex justify-end gap-2">
+        <button onclick="clearApiKey()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-rose-600">Clear Key</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Save to Browser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VAULT ITEM MODAL ==================== -->
+  <div id="vaultItemModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold">Add CV / Cover Letter Version</h3>
+        <button onclick="document.getElementById('vaultItemModal').classList.add('hidden')" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveVaultItemForm(event)" class="p-6 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <select id="viType" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"><option value="Cover Letter">Cover Letter</option><option value="CV Version">CV Version</option></select>
+          <input id="viTag" required type="text" placeholder="Version Tag (e.g. CV_v4)" class="px-3 py-2 text-xs font-mono-num rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        </div>
+        <input id="viTitle" required type="text" placeholder="Role / Title" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        <textarea id="viContent" required rows="6" placeholder="Content..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="document.getElementById('vaultItemModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM MODAL ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm p-5 space-y-4">
+      <div>
+        <h4 id="confirmTitle" class="text-sm font-bold">Confirm Action</h4>
+        <p id="confirmMessage" class="text-xs text-slate-500 mt-1"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="document.getElementById('confirmModal').classList.add('hidden')" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+        <button id="confirmOkBtn" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[70] space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & TRACK METADATA
+    // =========================================================================
+    const TODAY_STR = '2026-12-28';
+    const STORAGE_KEY = 'eurocareer_hub_transformer_v3';
+    const API_KEY_STORAGE = 'eurocareer_gemini_api_key';
+    const GEMINI_MODEL = 'gemini-3-flash-preview';
+
+    const TRACKS = [
+      'Computational Structural Engineering & Python',
+      'ESG, Embodied Carbon & Construction Digitization',
+      'Civil Infrastructure, Supervision & Water Resources',
+      'Applied Research & Engineering Data Science'
+    ];
+
+    const TRACK_STYLES = {
+      'Computational Structural Engineering & Python': {
+        badge: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800',
+        short: 'Computational & Python',
+        color: '#4F46E5'
+      },
+      'ESG, Embodied Carbon & Construction Digitization': {
+        badge: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800',
+        short: 'ESG, Carbon & BIM',
+        color: '#059669'
+      },
+      'Civil Infrastructure, Supervision & Water Resources': {
+        badge: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800',
+        short: 'Civil, Supervision & Water',
+        color: '#0891B2'
+      },
+      'Applied Research & Engineering Data Science': {
+        badge: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:border-violet-800',
+        short: 'Research & Data Science',
+        color: '#7C3AED'
+      }
+    };
+
+    const DOMAINS = [
+      'Research / Academia', 'Civil & Structural Engineering', 'Structural Analysis & Design',
+      'Structural Optimization', 'Structural Modeling', 'Python Programming', 'Data Science',
+      'Computational Modeling', 'Carbon Footprint Calculation', 'Carbon Footprint Optimization',
+      'ESG & Sustainability', 'Business Development'
+    ];
+
+    const STATUSES = ['New Match', 'Shortlisted', 'Applied', 'Follow-Up', 'Interview', 'Offer', 'Archived'];
+
+    const PILLAR_META = [
+      { key: 'bizEsg', label: '1. M.A. Business Management & ESG / Carbon', defaultWeight: 15 },
+      { key: 'structural', label: '2. M.Sc. Structural Eng. & Ingenieur Title', defaultWeight: 20 },
+      { key: 'computational', label: '3. Python, FEM, Matrix Analysis & Data Science', defaultWeight: 20 },
+      { key: 'supervision', label: '4. Construction Supervision (13y) & Judicial Expert (7y)', defaultWeight: 15 },
+      { key: 'water', label: '5. Water Resources, HEC-RAS, GIS & Dam Safety (10y+)', defaultWeight: 10 },
+      { key: 'language', label: '6. English-Primary Language Fit', defaultWeight: 10 },
+      { key: 'geography', label: '7. South/West Germany & Europe Geography', defaultWeight: 10 }
+    ];
+
+    const DEFAULT_VERIFIED_PROFILE = `Name: Hiva Atashbar, M.Sc. Ing. | Location: Mannheim, Germany
+Recognition: Authorized to use protected German professional title "Ingenieur" (Ingenieurkammer Baden-Württemberg); B.Sc. and M.Sc. Civil Engineering officially recognized by ZAB.
+
+Education:
+- M.A. in Business Management (IT Management & Digital Leadership), HdWM Mannheim (thesis on AI-based ESG measurement using Python NLP, FinBERT-ESG, and econometrics).
+- M.Sc. in Civil Engineering (Structural Engineering; thesis on optimizing steel structures with Ant Colony Optimization).
+- B.Sc. in Civil Engineering.
+- Completed PhD coursework, comprehensive exam, and proposal defense in Structural Engineering (tensegrity structures); dissertation undefended (degree NOT awarded).
+
+Experience:
+- 10+ years at Regional Water Authority: Surface water management, dam safety and stability, river regulation, floodplain/riverbed delineation with HEC-RAS and GIS.
+- 13 years construction supervision, structural execution, and project management.
+- 7 years Official Judicial Expert in Road & Construction Engineering; engineering insurance loss assessment.
+- Co-founder of Formetrix: Python computational structural engineering platform (Formex algebra / PyForma, FEM & matrix structural analysis, Eurocode design, IFC/DIN 276, ÖKOBAUDAT embodied carbon).
+
+Technical Stack:
+Python (NumPy, SciPy, Pandas, scikit-learn, NetworkX, FastAPI, PySide6, ezdxf), RFEM, SAP2000, ETABS, ABAQUS, ANSYS, HEC-RAS, GIS, SQL, Power BI, AutoCAD/AutoLISP.
+
+Languages:
+English (Professional working language, Duolingo 117), German (A1-A2, studying toward B2).`;
+
+    const BANNED_CLICHES = [
+      'thrilled', 'passionate', 'dynamic', 'leverage', 'spearhead', 'seamlessly',
+      'delve', 'testament', 'synergy', 'unwavering', 'eager to contribute',
+      'excited to apply', 'cutting-edge', 'game-changer'
+    ];
+
+    const HALLUCINATION_TRIGGERS = [
+      'phd holder', 'doctorate degree', 'scrum master', 'agile coach',
+      'fluent german', 'native german', 'c1 german'
+    ];
+
+    // =========================================================================
+    // SEED DATA (6 REALISTIC SAMPLE ROLES: 3 CLEAN 90%+, 1 MID, 2 KNOCKOUTS)
+    // =========================================================================
+    function getSeedData() {
+      const weights = {};
+      PILLAR_META.forEach(p => { weights[p.key] = p.defaultWeight; });
+
+      const sampleJobs = [
+        {
+          id: 'sample-1',
+          isSample: true,
+          title: 'Computational Structural Engineer (Python & FEM)',
+          organization: 'Werner Sobek AG',
+          city: 'Stuttgart',
+          country: 'Germany',
+          domain: 'Computational Modeling',
+          bestTrack: 'Computational Structural Engineering & Python',
+          languages: 'English',
+          contractType: 'Full-time',
+          seniority: 'Senior',
+          requirements: 'M.Sc. Structural Engineering; Python scripting for FEM (RFEM, ABAQUS); matrix structural analysis, parametric optimization, Eurocode 3.',
+          deadline: '2027-01-08',
+          applyUrl: 'https://www.wernersobek.com/careers',
+          fitScore: 95,
+          semanticScore: 91.4,
+          rerankScore: 93.8,
+          knockoutFlags: [],
+          status: 'New Match',
+          lastFollowUp: '',
+          nextStep: 'Draft fact-locked cover letter highlighting Formetrix / PyForma & matrix FEM.',
+          notes: 'Clean 90%+ match in Stuttgart (~1h from Mannheim).',
+          source: 'Arbeitsagentur',
+          fetchedAt: '2026-12-28T07:00:00Z',
+          savedQA: []
+        },
+        {
+          id: 'sample-2',
+          isSample: true,
+          title: 'ESG & Embodied Carbon Specialist — BIM / ÖKOBAUDAT (Python)',
+          organization: 'Heidelberg Materials / DGNB Partner',
+          city: 'Frankfurt / Mannheim',
+          country: 'Germany',
+          domain: 'ESG & Sustainability',
+          bestTrack: 'ESG, Embodied Carbon & Construction Digitization',
+          languages: 'English (German Plus)',
+          contractType: 'Full-time',
+          seniority: 'Senior',
+          requirements: 'Business Management or Civil Engineering; Python data/NLP analytics; IFC/DIN 276 workflows; ÖKOBAUDAT embodied carbon & LCA reporting.',
+          deadline: '2027-01-14',
+          applyUrl: 'https://www.heidelbergmaterials.com/en/careers',
+          fitScore: 94,
+          semanticScore: 90.2,
+          rerankScore: 92.6,
+          knockoutFlags: [],
+          status: 'Shortlisted',
+          lastFollowUp: '2026-12-26',
+          nextStep: 'Connect HdWM M.A. FinBERT-ESG thesis with Formetrix ÖKOBAUDAT module.',
+          notes: 'Ideal intersection of M.A. Business Management + Civil/Carbon + Python.',
+          source: 'Arbeitnow',
+          fetchedAt: '2026-12-28T07:00:00Z',
+          savedQA: []
+        },
+        {
+          id: 'sample-3',
+          isSample: true,
+          title: 'Research Associate / PhD — Structural Optimization & Decarbonization',
+          organization: 'Karlsruhe Institute of Technology (KIT) / ETH Network',
+          city: 'Karlsruhe',
+          country: 'Germany',
+          domain: 'Research / Academia',
+          bestTrack: 'Applied Research & Engineering Data Science',
+          languages: 'English',
+          contractType: 'Research / Academic',
+          seniority: 'Researcher / PhD',
+          requirements: 'M.Sc. Civil/Structural Engineering; metaheuristic/structural optimization, Python scientific computing, embodied carbon modeling.',
+          deadline: '2027-01-05',
+          applyUrl: 'https://euraxess.ec.europa.eu',
+          fitScore: 92,
+          semanticScore: 88.9,
+          rerankScore: 91.2,
+          knockoutFlags: [],
+          status: 'New Match',
+          lastFollowUp: '',
+          nextStep: 'Submit research application emphasizing Ant Colony Optimization thesis & Python stack.',
+          notes: 'EURAXESS research feed match; 45 min from Mannheim.',
+          source: 'EURAXESS',
+          fetchedAt: '2026-12-28T07:00:00Z',
+          savedQA: []
+        },
+        {
+          id: 'sample-4',
+          isSample: true,
+          title: 'Senior Water Resources & Hydraulic Infrastructure Engineer',
+          organization: 'Fichtner Water & Transportation GmbH',
+          city: 'Mannheim',
+          country: 'Germany',
+          domain: 'Civil & Structural Engineering',
+          bestTrack: 'Civil Infrastructure, Supervision & Water Resources',
+          languages: 'English / German',
+          contractType: 'Full-time',
+          seniority: 'Senior',
+          requirements: '10+ years surface water management, HEC-RAS floodplain modeling, GIS, dam safety & civil infrastructure supervision.',
+          deadline: '2027-01-20',
+          applyUrl: 'https://www.fichtner.de/en/career',
+          fitScore: 84,
+          semanticScore: 83.5,
+          rerankScore: 81.0,
+          knockoutFlags: [],
+          status: 'Applied',
+          lastFollowUp: '2026-12-24',
+          nextStep: 'Follow up with Water division on Jan 4.',
+          notes: 'Located directly in Mannheim.',
+          source: 'Arbeitsagentur',
+          fetchedAt: '2026-12-28T07:00:00Z',
+          savedQA: []
+        },
+        {
+          id: 'sample-5',
+          isSample: true,
+          title: 'Projektleiter Tragwerksplanung & Bauüberwachung (HOAI LP 1-9)',
+          organization: 'Südwest Ingenieurbüro GmbH',
+          city: 'Heidelberg',
+          country: 'Germany',
+          domain: 'Structural Analysis & Design',
+          bestTrack: 'Civil Infrastructure, Supervision & Water Resources',
+          languages: 'German (C1+ Required)',
+          contractType: 'Full-time',
+          seniority: 'Senior',
+          requirements: 'Verhandlungssicheres Deutsch (C1), Bauvorlageberechtigung, HOAI Leistungsphasen 1 bis 9, Tragwerksplanung.',
+          deadline: '2027-01-18',
+          applyUrl: 'https://www.arbeitsagentur.de',
+          fitScore: 49,
+          semanticScore: 86.2,
+          rerankScore: 84.5,
+          knockoutFlags: ['German C1/Native Required (-35)', 'Bauvorlageberechtigung / Full HOAI (-22)'],
+          status: 'New Match',
+          lastFollowUp: '',
+          nextStep: 'Inspect Gatekeeper warning before applying.',
+          notes: 'High semantic match, penalized by German Market Gatekeeper.',
+          source: 'Arbeitsagentur',
+          fetchedAt: '2026-12-28T07:00:00Z',
+          savedQA: []
+        },
+        {
+          id: 'sample-6',
+          isSample: true,
+          title: 'Postdoctoral Fellow — Computational Mechanics & AI',
+          organization: 'TU Munich (TUM)',
+          city: 'Munich',
+          country: 'Germany',
+          domain: 'Computational Modeling',
+          bestTrack: 'Applied Research & Engineering Data Science',
+          languages: 'English',
+          contractType: 'Research / Academic',
+          seniority: 'Postdoc',
+          requirements: 'Must hold a completed PhD in Structural Mechanics or Computational Engineering; Python, FEM, machine learning.',
+          deadline: '2027-01-25',
+          applyUrl: 'https://euraxess.ec.europa.eu',
+          fitScore: 67,
+          semanticScore: 89.5,
+          rerankScore: 88.0,
+          knockoutFlags: ['Completed PhD Required (-25)'],
+          status: 'New Match',
+          lastFollowUp: '',
+          nextStep: 'Verify whether ABD / PhD candidate track is accepted.',
+          notes: 'Flagged by Gatekeeper because completed PhD is strictly required.',
+          source: 'EURAXESS',
+          fetchedAt: '2026-12-28T07:00:00Z',
+          savedQA: []
+        }
+      ];
+
+      return {
+        darkMode: false,
+        weights,
+        verifiedProfile: DEFAULT_VERIFIED_PROFILE,
+        pipelineMeta: {
+          updatedAt: null,
+          totalScanned: sampleJobs.length,
+          priority90Count: sampleJobs.filter(j => j.fitScore >= 90).length
+        },
+        jobs: sampleJobs,
+        vault: [
+          {
+            id: 'v-1',
+            type: 'CV Version',
+            tag: 'CV_Hiva_Computational_FEM_v4',
+            title: 'Master CV — Computational Structural & Python/FEM',
+            date: '2026-12-26',
+            content: 'M.Sc. Structural Engineering (ZAB recognized) + Ingenieur title (Ingenieurkammer BW); Co-founder of Formetrix (PyForma, FEM/Matrix, Eurocode, ÖKOBAUDAT); Python (NumPy, SciPy, NetworkX, FastAPI), RFEM, SAP2000, ABAQUS; 13y construction supervision; 7y Official Judicial Expert.'
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // STATE & PERSISTENCE
+    // =========================================================================
+    let state = loadState();
+    let currentView = 'dashboard';
+    let trackerMode = 'table';
+    let checkedCompareIds = new Set();
+    let calendarYear = 2027;
+    let calendarMonth = 0;
+    let activeClRoleId = null;
+    let activeInterviewRoleId = null;
+    let timerSeconds = 120;
+    let timerInterval = null;
+    let statusChartInst = null, trackChartInst = null, fitChartInst = null, compareRadarInst = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.jobs)) return parsed;
+        }
+      } catch (e) {}
+      return getSeedData();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark', !!state.darkMode);
+      const icon = document.getElementById('themeIcon');
+      if (icon) icon.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyTheme();
+      if (currentView === 'dashboard') renderDashboardCharts();
+    }
+
+    // =========================================================================
+    // DAILY_JOBS.JSON AUTO-SYNC & UPLOAD
+    // =========================================================================
+    async function syncDailyJobsJson(isSilent = true) {
+      const statusEl = document.getElementById('feedSyncStatus');
+      try {
+        const res = await fetch('./daily_jobs.json?t=' + Date.now());
+        if (!res.ok) throw new Error('Not found');
+        const payload = await res.json();
+        const added = ingestFeedPayload(payload);
+        saveState();
+        if (statusEl) statusEl.textContent = `Synced: ${(payload.updatedAt || TODAY_STR).slice(0, 16).replace('T', ' ')} UTC (${added} new)`;
+        if (!isSilent) showToast(`Synced ./daily_jobs.json (${added} new roles)!`, 'teal');
+        renderCurrentView();
+      } catch (e) {
+        if (statusEl) statusEl.textContent = state.pipelineMeta?.updatedAt
+          ? `Last Sync: ${state.pipelineMeta.updatedAt.slice(0, 16).replace('T', ' ')}`
+          : 'Local Mode (no ./daily_jobs.json detected yet)';
+        if (!isSilent) showToast('Could not fetch ./daily_jobs.json. Upload JSON or deploy on GitHub Pages.', 'amber');
+      }
+    }
+
+    function ingestFeedPayload(payload) {
+      const incoming = Array.isArray(payload) ? payload : (payload.jobs || payload.opportunities || []);
+      if (payload.updatedAt || payload.totalScanned) {
+        state.pipelineMeta = {
+          updatedAt: payload.updatedAt || new Date().toISOString(),
+          totalScanned: payload.totalScanned || incoming.length,
+          priority90Count: payload.priority90Count ?? incoming.filter(j => (j.fitScore || 0) >= 90).length
+        };
+      }
+      let added = 0;
+      incoming.forEach(item => {
+        if (!item.title || !item.organization) return;
+        const exists = state.jobs.some(j =>
+          (item.id && j.id === item.id) ||
+          (j.title.toLowerCase() === item.title.toLowerCase() && j.organization.toLowerCase() === item.organization.toLowerCase())
+        );
+        if (!exists) {
+          state.jobs.unshift({
+            id: item.id || ('feed-' + Date.now() + '-' + Math.floor(Math.random() * 1000)),
+            isSample: false,
+            title: item.title,
+            organization: item.organization,
+            city: item.city || 'Germany',
+            country: item.country || 'Germany',
+            domain: item.domain || 'Computational Modeling',
+            bestTrack: item.bestTrack || TRACKS[0],
+            languages: item.languages || 'English',
+            contractType: item.contractType || 'Full-time',
+            seniority: item.seniority || 'Specialist',
+            requirements: item.requirements || '',
+            deadline: item.deadline || '',
+            applyUrl: item.applyUrl || item.link || '',
+            fitScore: Number(item.fitScore ?? 75),
+            semanticScore: Number(item.semanticScore ?? 0),
+            rerankScore: Number(item.rerankScore ?? 0),
+            knockoutFlags: Array.isArray(item.knockoutFlags) ? item.knockoutFlags : [],
+            status: item.status || 'New Match',
+            lastFollowUp: item.lastFollowUp || '',
+            nextStep: item.nextStep || 'Review match & draft cover letter',
+            notes: item.notes || '',
+            source: item.source || 'Auto-Feed',
+            fetchedAt: item.fetchedAt || new Date().toISOString(),
+            savedQA: item.savedQA || []
+          });
+          added++;
+        }
+      });
+      return added;
+    }
+
+    function handleUploadJsonFeed(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.jobs && parsed.weights && parsed.verifiedProfile) {
+            state = parsed;
+            saveState();
+            applyTheme();
+            renderCurrentView();
+            showToast('Full backup restored!', 'teal');
+          } else {
+            const added = ingestFeedPayload(parsed);
+            saveState();
+            renderCurrentView();
+            showToast(`Imported ${added} new roles from JSON feed!`, 'teal');
+          }
+        } catch (err) { showToast('Invalid JSON file.', 'rose'); }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function exportBackupJSON() {
+      downloadTextFile(`eurocareer-hub-backup-${TODAY_STR}.json`, JSON.stringify(state, null, 2));
+    }
+
+    function requestClearSampleData() {
+      const cnt = state.jobs.filter(j => j.isSample).length;
+      if (!cnt) { showToast('No sample roles remaining.', 'blue'); return; }
+      openConfirmModal('Clear Sample Data', `Remove all ${cnt} sample roles? Your real feed roles, vault, and profile remain untouched.`, () => {
+        state.jobs = state.jobs.filter(j => !j.isSample);
+        checkedCompareIds.clear();
+        saveState();
+        renderCurrentView();
+        showToast(`Cleared ${cnt} sample roles.`, 'teal');
+      });
+    }
+
+    // =========================================================================
+    // HELPERS & BADGE RENDERERS
+    // =========================================================================
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderTrackBadge(track) {
+      const st = TRACK_STYLES[track] || { badge: 'bg-slate-100 text-slate-700 border-slate-200', short: track || 'General' };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold ${st.badge}">${escapeHtml(st.short)}</span>`;
+    }
+
+    function renderGatekeeperPills(flags) {
+      if (!flags || !flags.length) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold">✓ Clean Gatekeeper</span>`;
+      }
+      return flags.map(f => {
+        const isHard = f.includes('-35') || f.includes('-30');
+        const cls = isHard
+          ? 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+          : 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold ${cls}">⚠ ${escapeHtml(f)}</span>`;
+      }).join(' ');
+    }
+
+    function renderTelemetryBadges(job) {
+      const e5 = job.semanticScore ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">E5: ${Number(job.semanticScore).toFixed(1)}</span>` : '';
+      const ce = job.rerankScore ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">CE: ${Number(job.rerankScore).toFixed(1)}</span>` : '';
+      return `${e5} ${ce}`;
+    }
+
+    function getFitBadgeClass(score) {
+      if (score >= 90) return 'bg-teal-600 text-white border-teal-600';
+      if (score >= 80) return 'bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
+      if (score >= 65) return 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+      return 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+    }
+
+    function formatDateShort(str) {
+      if (!str) return '—';
+      const d = new Date(str + 'T00:00:00');
+      return isNaN(d) ? str : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function showToast(msg, type = 'blue') {
+      const c = document.getElementById('toastContainer');
+      const colors = { blue: 'bg-slate-900 text-white', teal: 'bg-teal-600 text-white', rose: 'bg-rose-600 text-white', amber: 'bg-amber-600 text-white' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors[type] || colors.blue}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function copyText(text, msg = 'Copied!') {
+      const ta = document.createElement('textarea');
+      ta.value = text || '';
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg, 'teal'); } catch (e) { showToast('Copy failed.', 'rose'); }
+      document.body.removeChild(ta);
+    }
+
+    function downloadTextFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename}`, 'teal');
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${view}`)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+          active ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+        }`;
+      });
+      const titles = {
+        dashboard: ['Morning Briefing', '3-Stage Transformer Pipeline (multilingual-e5-small + Cross-Encoder) • 08:00 CET'],
+        tracker: ['Opportunities Tracker & Compare', 'Filter by 4 Career Tracks, 12 Domains & Gatekeeper Knockouts'],
+        calendar: ['Deadlines & Follow-Ups Calendar', 'Monthly deadline tracker & chronological agenda'],
+        coverletter: ['Anti-Cliché Cover Letter Studio (Fact-Locked)', 'Evidence-based prose with real-time buzzword & hallucination auditor'],
+        vault: ['CV & Cover Letter Vault', 'Tailored versions linked to opportunities'],
+        interview: ['Interview AI Studio', 'Role-specific questions, fact-locked drafts & timed practice']
+      };
+      document.getElementById('pageTitle').textContent = titles[view][0];
+      document.getElementById('pageSubtitle').textContent = titles[view][1];
+      toggleMobileSidebar(false);
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      document.getElementById('navCountBadge').textContent = state.jobs.length;
+      document.getElementById('nav90Badge').textContent = state.jobs.filter(j => j.fitScore >= 90).length;
+      if (currentView === 'dashboard') renderDashboard();
+      else if (currentView === 'tracker') renderTracker();
+      else if (currentView === 'calendar') renderCalendar();
+      else if (currentView === 'coverletter') renderCoverLetterStudio();
+      else if (currentView === 'vault') renderVault();
+      else if (currentView === 'interview') renderInterviewStudio();
+      lucide.createIcons();
+    }
+
+    function toggleMobileSidebar(show) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !show);
+      document.getElementById('mobileSidebarBackdrop').classList.toggle('hidden', !show);
+    }
+
+    // =========================================================================
+    // VIEW 1: DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const jobs = state.jobs;
+      const priority90 = jobs.filter(j => j.fitScore >= 90 && j.status !== 'Archived').sort((a, b) => b.fitScore - a.fitScore);
+
+      document.getElementById('priority90Queue').innerHTML = priority90.length
+        ? priority90.map(j => `
+            <div class="rounded-2xl border border-teal-200 dark:border-teal-900 bg-gradient-to-b from-teal-50/40 dark:from-teal-950/20 to-white dark:to-slate-900 p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded-lg bg-teal-600 text-white">${j.fitScore}% FIT</span>
+                    ${renderTelemetryBadges(j)}
+                    ${j.isSample ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800">SAMPLE</span>' : ''}
+                  </div>
+                  <span class="text-[11px] font-mono-num text-slate-500">${formatDateShort(j.deadline)}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">${renderTrackBadge(j.bestTrack)} ${renderGatekeeperPills(j.knockoutFlags)}</div>
+                <h4 onclick="openDetailModal('${j.id}')" class="text-sm font-bold hover:text-indigo-600 cursor-pointer leading-snug">${escapeHtml(j.title)}</h4>
+                <p class="text-xs text-slate-500">${escapeHtml(j.organization)} • ${escapeHtml(j.city)}, ${escapeHtml(j.country)} • ${escapeHtml(j.source)}</p>
+              </div>
+              <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="openCoverLetterForRole('${j.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:opacity-90 text-white text-xs font-semibold">
+                  <i data-lucide="file-pen-line" class="w-3.5 h-3.5 text-teal-400"></i> Draft Anti-Cliché Letter
+                </button>
+                ${j.applyUrl ? `<a href="${escapeHtml(j.applyUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold" title="Open Apply Link"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>` : ''}
+              </div>
+            </div>
+          `).join('')
+        : `<div class="col-span-full text-center py-8 text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">No 90%+ matches yet. Sync daily_jobs.json or add a role.</div>`;
+
+      const cleanCount = jobs.filter(j => !j.knockoutFlags || j.knockoutFlags.length === 0).length;
+      const knockoutCount = jobs.length - cleanCount;
+      const avgFit = jobs.length ? Math.round(jobs.reduce((s, j) => s + (j.fitScore || 0), 0) / jobs.length) : 0;
+
+      const kpis = [
+        { label: 'Total Tracked', value: jobs.length, icon: 'briefcase', cls: 'bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' },
+        { label: '90%+ Priority Matches', value: priority90.length, icon: 'award', cls: 'bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400' },
+        { label: 'Clean Gatekeeper', value: cleanCount, icon: 'shield-check', cls: 'bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400' },
+        { label: 'Knockout Flagged', value: knockoutCount, icon: 'alert-triangle', cls: 'bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400' },
+        { label: 'Average Fit Score', value: `${avgFit}%`, icon: 'gauge', cls: 'bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400' }
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl ${k.cls} flex items-center justify-center shrink-0"><i data-lucide="${k.icon}" class="w-5 h-5"></i></div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold text-slate-500 truncate">${k.label}</div>
+            <div class="font-mono-num text-xl font-extrabold">${k.value}</div>
+          </div>
+        </div>
+      `).join('');
+
+      renderDashboardCharts();
+      renderPriorityActionCenter();
+    }
+
+    function renderDashboardCharts() {
+      const jobs = state.jobs;
+      const textCol = state.darkMode ? '#94A3B8' : '#475569';
+
+      const stLabels = STATUSES.filter(s => jobs.some(j => j.status === s));
+      if (statusChartInst) statusChartInst.destroy();
+      statusChartInst = new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+          labels: stLabels.length ? stLabels : ['Empty'],
+          datasets: [{ data: stLabels.length ? stLabels.map(s => jobs.filter(j => j.status === s).length) : [1], backgroundColor: ['#4F46E5', '#0D9488', '#2563EB', '#D97706', '#059669', '#10B981', '#94A3B8'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: textCol, boxWidth: 10, font: { size: 11 } } } } }
+      });
+
+      if (trackChartInst) trackChartInst.destroy();
+      trackChartInst = new Chart(document.getElementById('trackChart'), {
+        type: 'bar',
+        data: {
+          labels: TRACKS.map(t => TRACK_STYLES[t].short),
+          datasets: [{ data: TRACKS.map(t => jobs.filter(j => j.bestTrack === t).length), backgroundColor: TRACKS.map(t => TRACK_STYLES[t].color), borderRadius: 6, barThickness: 20 }]
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { stepSize: 1, color: textCol } }, y: { ticks: { color: textCol, font: { size: 10 } } } } }
+      });
+
+      const buckets = [jobs.filter(j => j.fitScore >= 90).length, jobs.filter(j => j.fitScore >= 80 && j.fitScore < 90).length, jobs.filter(j => j.fitScore >= 65 && j.fitScore < 80).length, jobs.filter(j => j.fitScore < 65).length];
+      if (fitChartInst) fitChartInst.destroy();
+      fitChartInst = new Chart(document.getElementById('fitChart'), {
+        type: 'bar',
+        data: { labels: ['90-100%', '80-89%', '65-79%', '<65%'], datasets: [{ data: buckets, backgroundColor: ['#0D9488', '#4F46E5', '#D97706', '#DC2626'], borderRadius: 6, barThickness: 26 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { stepSize: 1, color: textCol } }, x: { ticks: { color: textCol } } } }
+      });
+    }
+
+    function renderPriorityActionCenter() {
+      const active = state.jobs.filter(j => j.status !== 'Archived');
+      const dList = active.filter(j => j.deadline).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 5);
+      document.getElementById('upcomingDeadlinesList').innerHTML = dList.length
+        ? dList.map(j => `
+            <div onclick="openDetailModal('${j.id}')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 cursor-pointer flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${escapeHtml(j.title)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(j.organization)} • ${formatDateShort(j.deadline)}</div>
+              </div>
+              <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-md border ${getFitBadgeClass(j.fitScore)}">${j.fitScore}%</span>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-400 py-6 text-center">No upcoming deadlines.</p>`;
+
+      const fList = active.slice(0, 5);
+      document.getElementById('followUpRemindersList').innerHTML = fList.length
+        ? fList.map(j => `
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold truncate">${escapeHtml(j.organization)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(j.nextStep || j.title)}</div>
+              </div>
+              <button onclick="logFollowUpToday('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-semibold shrink-0">Log Follow-Up</button>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-400 py-6 text-center">No active roles.</p>`;
+    }
+
+    function logFollowUpToday(id) {
+      const job = state.jobs.find(j => j.id === id);
+      if (!job) return;
+      job.lastFollowUp = TODAY_STR;
+      if (job.status === 'Applied') job.status = 'Follow-Up';
+      saveState();
+      renderCurrentView();
+      showToast(`Follow-up logged for ${job.organization}.`, 'teal');
+    }
+
+    function jumpToTracker90Plus() {
+      document.getElementById('filterMinFit').value = '90';
+      document.getElementById('minFitLabel').textContent = '90';
+      switchView('tracker');
+    }
+
+    // =========================================================================
+    // VIEW 2: TRACKER & COMPARE
+    // =========================================================================
+    function populateDropdowns() {
+      document.getElementById('filterTrack').innerHTML = '<option value="">All 4 Career Tracks</option>' + TRACKS.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(TRACK_STYLES[t].short)}</option>`).join('');
+      document.getElementById('filterDomain').innerHTML = '<option value="">All 12 Domains</option>' + DOMAINS.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      document.getElementById('filterStatus').innerHTML = '<option value="">All Statuses</option>' + STATUSES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      document.getElementById('formTrack').innerHTML = TRACKS.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      document.getElementById('formDomain').innerHTML = DOMAINS.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      document.getElementById('formStatus').innerHTML = STATUSES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    }
+
+    function setTrackerMode(mode) {
+      trackerMode = mode;
+      document.getElementById('trackerTableContainer').classList.toggle('hidden', mode !== 'table');
+      document.getElementById('trackerBoardContainer').classList.toggle('hidden', mode !== 'board');
+      renderTracker();
+    }
+
+    function resetTrackerFilters() {
+      document.getElementById('filterSearch').value = '';
+      document.getElementById('filterTrack').value = '';
+      document.getElementById('filterDomain').value = '';
+      document.getElementById('filterStatus').value = '';
+      document.getElementById('filterLanguage').value = '';
+      document.getElementById('filterMinFit').value = '0';
+      document.getElementById('minFitLabel').textContent = '0';
+      document.getElementById('toggleHideKnockouts').checked = false;
+      renderTracker();
+    }
+
+    function getFilteredJobs() {
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const track = document.getElementById('filterTrack').value;
+      const domain = document.getElementById('filterDomain').value;
+      const status = document.getElementById('filterStatus').value;
+      const lang = document.getElementById('filterLanguage').value;
+      const minFit = Number(document.getElementById('filterMinFit').value || 0);
+      const hideKO = document.getElementById('toggleHideKnockouts').checked;
+      const sort = document.getElementById('filterSort').value;
+
+      let list = state.jobs.filter(j => {
+        if (q) {
+          const hay = `${j.title} ${j.organization} ${j.city} ${j.country} ${j.bestTrack} ${j.domain} ${j.requirements} ${(j.knockoutFlags || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (track && j.bestTrack !== track) return false;
+        if (domain && j.domain !== domain) return false;
+        if (status && j.status !== status) return false;
+        if (lang && !(j.languages || '').toLowerCase().includes(lang.toLowerCase())) return false;
+        if ((j.fitScore || 0) < minFit) return false;
+        if (hideKO && j.knockoutFlags && j.knockoutFlags.length > 0) return false;
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'fit_desc') return (b.fitScore || 0) - (a.fitScore || 0);
+        if (sort === 'ce_desc') return (b.rerankScore || 0) - (a.rerankScore || 0);
+        if (sort === 'e5_desc') return (b.semanticScore || 0) - (a.semanticScore || 0);
+        if (sort === 'deadline_asc') return (a.deadline || '9999-99-99').localeCompare(b.deadline || '9999-99-99');
+        return 0;
+      });
+      return list;
+    }
+
+    function renderTracker() {
+      const list = getFilteredJobs();
+      document.getElementById('trackerResultCount').textContent = `Showing ${list.length} of ${state.jobs.length} opportunities`;
+      const btn = document.getElementById('compareSelectedBtn');
+      document.getElementById('compareSelectedCount').textContent = checkedCompareIds.size;
+      btn.classList.toggle('hidden', checkedCompareIds.size < 2);
+      btn.classList.toggle('inline-flex', checkedCompareIds.size >= 2);
+
+      if (trackerMode === 'table') {
+        document.getElementById('trackerTableBody').innerHTML = list.length ? list.map(j => `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+            <td class="py-3 pl-4 pr-2"><input type="checkbox" ${checkedCompareIds.has(j.id) ? 'checked' : ''} onchange="toggleCompareCheck('${j.id}', this.checked)" class="w-4 h-4 rounded accent-teal-600 cursor-pointer" /></td>
+            <td class="py-3 px-3 cursor-pointer" onclick="openDetailModal('${j.id}')">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold hover:text-indigo-600">${escapeHtml(j.title)}</span>
+                ${j.isSample ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800">SAMPLE</span>' : ''}
+              </div>
+              <div class="text-xs text-slate-500">${escapeHtml(j.organization)} • ${escapeHtml(j.source || 'Manual')}</div>
+            </td>
+            <td class="py-3 px-3 space-y-1">
+              <div>${renderTrackBadge(j.bestTrack)}</div>
+              <div class="flex flex-wrap gap-1">${renderGatekeeperPills(j.knockoutFlags)}</div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="text-xs font-medium">${escapeHtml(j.city)}, ${escapeHtml(j.country)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(j.languages)}</div>
+            </td>
+            <td class="py-3 px-3 text-center space-y-1">
+              <div><span class="font-mono-num inline-flex px-2.5 py-0.5 rounded-lg border text-xs font-bold ${getFitBadgeClass(j.fitScore)}">${j.fitScore}%</span></div>
+              <div class="flex items-center justify-center gap-1">${renderTelemetryBadges(j)}</div>
+            </td>
+            <td class="py-3 px-3">
+              <select onchange="quickMoveStatus('${j.id}', this.value)" class="text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
+                ${STATUSES.map(s => `<option value="${s}" ${s === j.status ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-3 pr-4 pl-2 text-right whitespace-nowrap">
+              <button onclick="openCoverLetterForRole('${j.id}')" class="px-2 py-1 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-[11px] font-semibold mr-1">Letter</button>
+              <button onclick="openAddEditModal('${j.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            </td>
+          </tr>
+        `).join('') : `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">No opportunities match your filters.</td></tr>`;
+      } else {
+        document.getElementById('kanbanBoard').innerHTML = STATUSES.map(st => {
+          const cards = list.filter(j => j.status === st);
+          return `
+            <div class="w-72 shrink-0 bg-slate-100/80 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 flex flex-col max-h-[650px]">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="text-xs font-bold">${st}</span>
+                <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">${cards.length}</span>
+              </div>
+              <div class="space-y-2.5 overflow-y-auto flex-1">
+                ${cards.length ? cards.map(j => `
+                  <div class="bg-white dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <span onclick="openDetailModal('${j.id}')" class="text-xs font-bold hover:text-indigo-600 cursor-pointer leading-snug">${escapeHtml(j.title)}</span>
+                      <span class="font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${getFitBadgeClass(j.fitScore)}">${j.fitScore}%</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">${renderTrackBadge(j.bestTrack)} ${renderGatekeeperPills(j.knockoutFlags)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(j.organization)} • ${escapeHtml(j.city)}</div>
+                  </div>
+                `).join('') : `<div class="text-[11px] text-slate-400 text-center py-6 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Empty</div>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function quickMoveStatus(id, st) {
+      const j = state.jobs.find(x => x.id === id);
+      if (j) { j.status = st; saveState(); renderTracker(); }
+    }
+
+    function toggleCompareCheck(id, checked) {
+      if (checked) {
+        if (checkedCompareIds.size >= 4) { showToast('Max 4 roles.', 'amber'); renderTracker(); return; }
+        checkedCompareIds.add(id);
+      } else checkedCompareIds.delete(id);
+      renderTracker();
+    }
+
+    function openCompareModal() {
+      const selected = Array.from(checkedCompareIds).map(id => state.jobs.find(j => j.id === id)).filter(Boolean);
+      if (selected.length < 2) return;
+      document.getElementById('compareModal').classList.remove('hidden');
+
+      const colors = ['#4F46E5', '#0D9488', '#D97706', '#7C3AED'];
+      if (compareRadarInst) compareRadarInst.destroy();
+      compareRadarInst = new Chart(document.getElementById('compareRadarChart'), {
+        type: 'radar',
+        data: {
+          labels: ['Final Fit', 'E5 Semantic', 'Cross-Encoder', 'Clean Gatekeeper'],
+          datasets: selected.map((j, i) => ({
+            label: j.organization,
+            data: [j.fitScore || 0, j.semanticScore || j.fitScore || 0, j.rerankScore || j.fitScore || 0, (!j.knockoutFlags || !j.knockoutFlags.length) ? 100 : 30],
+            borderColor: colors[i % colors.length],
+            backgroundColor: colors[i % colors.length] + '22',
+            borderWidth: 2
+          }))
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 100 } } }
+      });
+
+      document.getElementById('compareMatrixTable').innerHTML = `
+        <thead><tr class="border-b border-slate-200 dark:border-slate-800"><th class="p-2">Criteria</th>${selected.map(j => `<th class="p-2 font-bold">${escapeHtml(j.organization)}</th>`).join('')}</tr></thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr><td class="p-2 font-semibold">Fit / E5 / CE</td>${selected.map(j => `<td class="p-2 font-mono-num">${j.fitScore}% / ${j.semanticScore || '—'} / ${j.rerankScore || '—'}</td>`).join('')}</tr>
+          <tr><td class="p-2 font-semibold">Career Track</td>${selected.map(j => `<td class="p-2">${renderTrackBadge(j.bestTrack)}</td>`).join('')}</tr>
+          <tr><td class="p-2 font-semibold">Gatekeeper</td>${selected.map(j => `<td class="p-2">${renderGatekeeperPills(j.knockoutFlags)}</td>`).join('')}</tr>
+          <tr><td class="p-2 font-semibold">Location</td>${selected.map(j => `<td class="p-2">${escapeHtml(j.city)}, ${escapeHtml(j.country)}</td>`).join('')}</tr>
+          <tr><td class="p-2 font-semibold">Languages</td>${selected.map(j => `<td class="p-2">${escapeHtml(j.languages)}</td>`).join('')}</tr>
+        </tbody>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 3: CALENDAR
+    // =========================================================================
+    function changeCalendarMonth(delta) {
+      calendarMonth += delta;
+      if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+      if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+      renderCalendar();
+    }
+    function goToCalendarToday() { calendarYear = 2026; calendarMonth = 11; renderCalendar(); }
+
+    function renderCalendar() {
+      const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      document.getElementById('calendarMonthLabel').textContent = `${months[calendarMonth]} ${calendarYear}`;
+      const evs = [];
+      state.jobs.forEach(j => {
+        if (j.deadline) evs.push({ date: j.deadline, type: 'deadline', id: j.id, label: `Due: ${j.organization}` });
+        if (j.lastFollowUp) evs.push({ date: j.lastFollowUp, type: 'followup', id: j.id, label: `F/U: ${j.organization}` });
+      });
+
+      const first = new Date(calendarYear, calendarMonth, 1);
+      const offset = (first.getDay() + 6) % 7;
+      const days = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      let html = '';
+      for (let i = 0; i < offset; i++) html += `<div class="min-h-[80px] bg-slate-50/50 dark:bg-slate-800/30 border-r border-b border-slate-100 dark:border-slate-800"></div>`;
+      for (let d = 1; d <= days; d++) {
+        const ds = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayEvs = evs.filter(e => e.date === ds);
+        html += `<div class="min-h-[80px] border-r border-b border-slate-100 dark:border-slate-800 p-1.5 ${ds === TODAY_STR ? 'bg-indigo-50/50 dark:bg-indigo-950/30' : ''}">
+          <div class="font-mono-num text-[11px] font-bold mb-1">${d}</div>
+          ${dayEvs.map(e => `<div onclick="openDetailModal('${e.id}')" class="truncate px-1 py-0.5 rounded text-[10px] font-semibold cursor-pointer mb-0.5 ${e.type === 'deadline' ? 'bg-rose-100 text-rose-800' : 'bg-teal-100 text-teal-800'}">${escapeHtml(e.label)}</div>`).join('')}
+        </div>`;
+      }
+      document.getElementById('calendarGrid').innerHTML = html;
+
+      document.getElementById('calendarAgendaList').innerHTML = evs.sort((a, b) => a.date.localeCompare(b.date)).map(e => `
+        <div onclick="openDetailModal('${e.id}')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 cursor-pointer flex justify-between text-xs">
+          <span class="font-bold truncate">${escapeHtml(e.label)}</span>
+          <span class="font-mono-num text-slate-500 shrink-0">${formatDateShort(e.date)}</span>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400 text-center py-6">No events.</p>`;
+    }
+
+    // =========================================================================
+    // VIEW 4: ANTI-CLICHÉ COVER LETTER STUDIO & GEMINI API
+    // =========================================================================
+    function getEffectiveApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+    }
+
+    function openApiSettingsModal() {
+      document.getElementById('apiKeyInput').value = getEffectiveApiKey();
+      document.getElementById('apiSettingsModal').classList.remove('hidden');
+    }
+
+    function saveApiKey() {
+      const k = document.getElementById('apiKeyInput').value.trim();
+      if (k) localStorage.setItem(API_KEY_STORAGE, k);
+      else localStorage.removeItem(API_KEY_STORAGE);
+      document.getElementById('apiSettingsModal').classList.add('hidden');
+      showToast('API key saved to localStorage.', 'teal');
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(API_KEY_STORAGE);
+      document.getElementById('apiKeyInput').value = '';
+      showToast('API key cleared.', 'blue');
+    }
+
+    async function callGeminiAPI(prompt, systemInstruction) {
+      const apiKey = getEffectiveApiKey();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: systemInstruction }] }
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty');
+      return text;
+    }
+
+    function openCoverLetterForRole(id) {
+      closeDetailModal();
+      activeClRoleId = id;
+      switchView('coverletter');
+    }
+
+    function toggleProfilePanel() {
+      document.getElementById('factLockedProfilePanel').classList.toggle('hidden');
+      document.getElementById('profileChevron').classList.toggle('rotate-180');
+    }
+
+    function saveVerifiedProfile() {
+      state.verifiedProfile = document.getElementById('verifiedProfileTextarea').value.trim();
+      saveState();
+      showToast('Verified profile saved.', 'teal');
+    }
+
+    function resetVerifiedProfile() {
+      state.verifiedProfile = DEFAULT_VERIFIED_PROFILE;
+      document.getElementById('verifiedProfileTextarea').value = DEFAULT_VERIFIED_PROFILE;
+      saveState();
+    }
+
+    function renderCoverLetterStudio() {
+      document.getElementById('verifiedProfileTextarea').value = state.verifiedProfile || DEFAULT_VERIFIED_PROFILE;
+      const sel = document.getElementById('clRoleSelect');
+      if (!activeClRoleId && state.jobs.length) activeClRoleId = state.jobs[0].id;
+      sel.innerHTML = state.jobs.map(j => `<option value="${j.id}" ${j.id === activeClRoleId ? 'selected' : ''}>${escapeHtml(j.organization)} — ${escapeHtml(j.title)} (${j.fitScore}%)</option>`).join('') +
+        `<option value="__custom__" ${activeClRoleId === '__custom__' ? 'selected' : ''}>+ Paste Custom Job Description</option>`;
+      onClRoleChange();
+      runCoverLetterAudit();
+    }
+
+    function onClRoleChange() {
+      activeClRoleId = document.getElementById('clRoleSelect').value;
+      const isCustom = activeClRoleId === '__custom__';
+      document.getElementById('clCustomJdWrap').classList.toggle('hidden', !isCustom);
+      const box = document.getElementById('clRolePreviewBox');
+      box.classList.toggle('hidden', isCustom);
+      if (!isCustom) {
+        const j = state.jobs.find(x => x.id === activeClRoleId);
+        if (j) {
+          box.innerHTML = `<div class="font-bold">${escapeHtml(j.title)} @ ${escapeHtml(j.organization)}</div>
+            <div class="flex flex-wrap gap-1">${renderTrackBadge(j.bestTrack)} ${renderGatekeeperPills(j.knockoutFlags)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(j.requirements)}</div>`;
+        }
+      }
+    }
+
+    async function generateAntiClicheCoverLetter() {
+      const isCustom = activeClRoleId === '__custom__';
+      const job = isCustom ? null : state.jobs.find(j => j.id === activeClRoleId);
+      const roleTitle = isCustom ? (document.getElementById('clCustomTitle').value.trim() || 'Target Position') : `${job.title} at ${job.organization}`;
+      const reqs = isCustom ? document.getElementById('clCustomJd').value.trim() : (job?.requirements || '');
+      const lang = document.getElementById('clLanguage').value;
+      const angle = document.getElementById('clAngle').value;
+
+      const btn = document.getElementById('btnGenerateCoverLetter');
+      const orig = btn.innerHTML;
+      btn.disabled = true; btn.textContent = 'Drafting Fact-Locked Letter...';
+
+      const sys = `Write a direct, human, engineering-grade cover letter (220-340 words) for Hiva Atashbar, M.Sc. Ing.
+STRICT RULES:
+1. Use ONLY facts from this Verified Profile:\n${state.verifiedProfile}
+2. NEVER claim a completed PhD/Doctorate, Agile/Scrum experience, or fluent/C1 German.
+3. FORBIDDEN WORDS: ${BANNED_CLICHES.join(', ')}.
+4. FORBIDDEN SYMBOLS: em-dash (—), en-dash (–), emojis, exclamation marks.
+Output plain text only.`;
+
+      try {
+        const txt = await callGeminiAPI(`Write a ${lang} cover letter for ${roleTitle}. Angle: ${angle}. Requirements: ${reqs}`, sys);
+        document.getElementById('clEditorTextarea').value = txt.trim();
+        runCoverLetterAudit();
+        showToast('Cover letter generated & audited!', 'teal');
+      } catch (e) {
+        document.getElementById('clEditorTextarea').value = buildOfflineCoverLetter(job, roleTitle, lang, angle);
+        runCoverLetterAudit();
+        showToast('Generated deterministic offline fact-locked draft.', 'amber');
+      } finally {
+        btn.disabled = false; btn.innerHTML = orig; lucide.createIcons();
+      }
+    }
+
+    function buildOfflineCoverLetter(job, roleTitle, lang, angle) {
+      const org = job ? job.organization : 'your team';
+      const title = job ? job.title : roleTitle;
+      if (lang.startsWith('German')) {
+        return `Sehr geehrte Damen und Herren,
+
+hiermit bewerbe ich mich auf die Position als ${title} bei ${org}. Als in Deutschland anerkannter Ingenieur (Ingenieurkammer Baden-Wuerttemberg) mit einem M.Sc. im Bauingenieurwesen (Konstruktiver Ingenieurbau, ZAB-anerkannt) und einem M.A. in Business Management (HdWM Mannheim) verbinde ich ueber zehn Jahre Ingenieurpraxis mit Python-basierter Modellierung und ESG-Analyse.
+
+Als Mitgruender von Formetrix entwickle ich Python-Workflows fuer geometrische Modellierung (PyForma), Tragwerksanalyse, Eurocode-Bemessung und Oeko-Bilanzierung auf Basis von OKOBAUDAT. In meiner Masterarbeit habe ich eine Python-NLP- und Oekonometrie-Pipeline mit FinBERT-ESG umgesetzt. Zusaetzlich bringe ich 13 Jahre Bauueberwachung, sieben Jahre Taetigkeit als gerichtlich bestellter Sachverstaendiger sowie mehr als zehn Jahre Erfahrung im Wasserressourcenmanagement (HEC-RAS, GIS, Talsperrensicherheit) mit.
+
+Meine Arbeitssprache ist Englisch (Duolingo 117), waehrend ich meine Deutschkenntnisse von A1-A2 aktiv Richtung B2 ausbaue. Ich freue mich auf ein persoenliches Gespraech.
+
+Mit freundlichen Gruessen
+Hiva Atashbar, M.Sc. Ing.
+Mannheim, Deutschland`;
+      }
+      return `Dear Hiring Team at ${org},
+
+I am writing to apply for the ${title} position. Based in Mannheim, I hold the protected German professional title Ingenieur (Ingenieurkammer Baden-Wuerttemberg), with my B.Sc. and M.Sc. in Civil Engineering recognized by ZAB, alongside an M.A. in Business Management (IT Management and Digital Leadership) from HdWM Mannheim.
+
+As co-founder of Formetrix, I build Python workflows for computational structural engineering covering Formex algebra geometric modeling (PyForma), finite element and matrix structural analysis, Eurocode design, IFC/DIN 276 automation, and OKOBAUDAT embodied carbon reporting. For my M.A. thesis, I implemented a Python NLP and econometric pipeline using FinBERT-ESG to evaluate corporate ESG disclosures.
+
+Alongside computational and analytical work, I bring 13 years of construction supervision and project management experience, seven years as an Official Judicial Expert in Road and Construction Engineering, and over 10 years in regional water resources management covering dam safety, river regulation, and HEC-RAS/GIS floodplain modeling.
+
+I work professionally in English (Duolingo 117) and am actively advancing my German from A1-A2 toward B2. I would welcome the opportunity to discuss how my engineering, Python, and business management background fits your current projects.
+
+Sincerely,
+Hiva Atashbar, M.Sc. Ing.
+Mannheim, Germany`;
+    }
+
+    function runCoverLetterAudit() {
+      const text = document.getElementById('clEditorTextarea').value || '';
+      const lower = text.toLowerCase();
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      const cliches = BANNED_CLICHES.filter(w => new RegExp(`\\b${w.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(lower));
+      const badSym = (text.match(/[—–!]/g) || []).length;
+      const hallu = HALLUCINATION_TRIGGERS.filter(h => lower.includes(h));
+
+      const okWords = words >= 220 && words <= 340;
+      const pass = words > 50 && !cliches.length && !badSym && !hallu.length && okWords;
+      const badge = document.getElementById('auditorOverallBadge');
+      badge.textContent = !words ? 'Idle' : (pass ? 'PASS (Clean Human)' : 'FLAGS DETECTED');
+      badge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${!words ? 'bg-slate-100 text-slate-600' : (pass ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700')}`;
+
+      const row = (ok, lbl, val) => `<div class="flex justify-between gap-2 p-2 rounded-lg border ${ok ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/30' : 'border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/40'}">
+        <span class="font-semibold">${ok ? '✓' : '✕'} ${lbl}</span><span class="text-right font-mono-num text-[11px]">${val}</span></div>`;
+
+      document.getElementById('auditorScorecard').innerHTML = [
+        row(!cliches.length, 'Banned AI Clichés', cliches.length ? cliches.join(', ') : '0'),
+        row(!badSym, 'Em/En-Dashes & Exclamations', badSym ? `${badSym} found` : '0'),
+        row(!hallu.length, 'Hallucination Triggers', hallu.length ? hallu.join(', ') : 'Clean'),
+        row(okWords, 'Word Count (Target 220-340)', `${words} words`)
+      ].join('');
+    }
+
+    function autoCleanCoverLetter() {
+      const ta = document.getElementById('clEditorTextarea');
+      let t = ta.value;
+      if (!t.trim()) return;
+      t = t.replace(/\s*[—–]\s*/g, ', ').replace(/!/g, '.');
+      BANNED_CLICHES.forEach(c => { t = t.replace(new RegExp(`\\b${c}\\b`, 'gi'), ''); });
+      ta.value = t.replace(/\s{2,}/g, ' ');
+      runCoverLetterAudit();
+      showToast('Auto-cleaned symbols & clichés!', 'teal');
+    }
+
+    function downloadCoverLetterTxt() {
+      const txt = document.getElementById('clEditorTextarea').value;
+      if (!txt.trim()) return;
+      downloadTextFile(`CoverLetter_Hiva_${TODAY_STR}.txt`, txt);
+    }
+
+    function saveCoverLetterToVault() {
+      const txt = document.getElementById('clEditorTextarea').value.trim();
+      if (!txt) return;
+      const job = state.jobs.find(j => j.id === activeClRoleId);
+      state.vault.unshift({
+        id: 'v-' + Date.now(), type: 'Cover Letter',
+        tag: `CL_${(job ? job.organization : 'Custom').replace(/[^a-z0-9]/gi, '').slice(0, 12)}`,
+        title: job ? `${job.organization} — ${job.title}` : 'Custom Cover Letter',
+        date: TODAY_STR, content: txt
+      });
+      saveState();
+      showToast('Saved to Vault!', 'teal');
+    }
+
+    // =========================================================================
+    // VIEW 5: VAULT
+    // =========================================================================
+    function renderVault() {
+      const q = (document.getElementById('vaultSearch')?.value || '').toLowerCase();
+      const items = (state.vault || []).filter(v => !q || `${v.title} ${v.tag} ${v.content}`.toLowerCase().includes(q));
+      document.getElementById('vaultGrid').innerHTML = items.map(v => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+          <div class="flex justify-between gap-2">
+            <div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300">${escapeHtml(v.type)}</span><h4 class="text-sm font-bold mt-1">${escapeHtml(v.title)}</h4></div>
+            <span class="font-mono-num text-[11px] px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 h-fit">${escapeHtml(v.tag)}</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs whitespace-pre-line max-h-36 overflow-y-auto">${escapeHtml(v.content)}</div>
+          <div class="flex justify-between items-center text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span class="font-mono-num text-slate-400">${formatDateShort(v.date)}</span>
+            <div class="flex gap-1.5">
+              <button onclick="copyText(${JSON.stringify(v.content)}, 'Copied!')" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold">Copy</button>
+              <button onclick="downloadTextFile('${escapeHtml(v.tag)}.txt', ${JSON.stringify(v.content)})" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold">.txt</button>
+              <button onclick="state.vault=state.vault.filter(x=>x.id!=='${v.id}'); saveState(); renderVault();" class="px-2 py-1 text-rose-500 font-semibold">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('') || `<div class="col-span-full text-center py-10 text-xs text-slate-400">Vault is empty.</div>`;
+    }
+
+    function openVaultItemModal() { document.getElementById('vaultItemModal').classList.remove('hidden'); }
+    function saveVaultItemForm(e) {
+      e.preventDefault();
+      state.vault.unshift({
+        id: 'v-' + Date.now(), type: document.getElementById('viType').value,
+        tag: document.getElementById('viTag').value.trim(), title: document.getElementById('viTitle').value.trim(),
+        date: TODAY_STR, content: document.getElementById('viContent').value.trim()
+      });
+      saveState(); document.getElementById('vaultItemModal').classList.add('hidden'); renderVault();
+    }
+
+    // =========================================================================
+    // VIEW 6: INTERVIEW AI STUDIO
+    // =========================================================================
+    function renderInterviewStudio() {
+      const sel = document.getElementById('interviewRoleSelect');
+      if (!state.jobs.length) return;
+      if (!activeInterviewRoleId || !state.jobs.some(j => j.id === activeInterviewRoleId)) activeInterviewRoleId = state.jobs[0].id;
+      sel.innerHTML = state.jobs.map(j => `<option value="${j.id}" ${j.id === activeInterviewRoleId ? 'selected' : ''}>${escapeHtml(j.organization)} — ${escapeHtml(j.title)} (${j.fitScore}%)</option>`).join('');
+      onInterviewRoleChange();
+    }
+
+    function onInterviewRoleChange() {
+      activeInterviewRoleId = document.getElementById('interviewRoleSelect').value;
+      const job = state.jobs.find(j => j.id === activeInterviewRoleId);
+      if (!job) return;
+      document.getElementById('interviewRoleSummary').innerHTML = `<div class="text-xs font-bold">${escapeHtml(job.title)} @ ${escapeHtml(job.organization)}</div><div class="mt-1 flex flex-wrap gap-1">${renderTrackBadge(job.bestTrack)} ${renderGatekeeperPills(job.knockoutFlags)}</div>`;
+      const qs = [
+        `How did you design Formetrix and PyForma in Python, and how does that apply to ${job.organization}?`,
+        `Walk through your M.A. thesis Python NLP/FinBERT-ESG pipeline and how it informs ESG/carbon decisions.`,
+        `Describe a complex dispute you resolved during your 7 years as an Official Judicial Expert.`,
+        `How do you validate FEM / matrix structural models against Eurocode requirements?`
+      ];
+      document.getElementById('interviewQuestionsList').innerHTML = qs.map(q => `<div onclick="document.getElementById('activeQuestionInput').value=${JSON.stringify(q)};" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 cursor-pointer text-xs font-medium">${escapeHtml(q)}</div>`).join('');
+      renderSavedQAs(job);
+    }
+
+    async function generateAIQuestions() {
+      const job = state.jobs.find(j => j.id === activeInterviewRoleId);
+      if (!job) return;
+      try {
+        const txt = await callGeminiAPI(`List 5 concise interview questions (one per line) for ${job.title} at ${job.organization}. Requirements: ${job.requirements}`, state.verifiedProfile);
+        const lines = txt.split('\n').map(l => l.replace(/^[\d\-\.\*\s]+/, '').trim()).filter(Boolean).slice(0, 6);
+        document.getElementById('interviewQuestionsList').innerHTML = lines.map(q => `<div onclick="document.getElementById('activeQuestionInput').value=${JSON.stringify(q)};" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 cursor-pointer text-xs font-medium">${escapeHtml(q)}</div>`).join('');
+        showToast('AI questions generated!', 'teal');
+      } catch (e) { showToast('Using curated offline questions.', 'amber'); }
+    }
+
+    async function generateTailoredAnswer() {
+      const job = state.jobs.find(j => j.id === activeInterviewRoleId);
+      const q = document.getElementById('activeQuestionInput').value.trim();
+      const style = document.getElementById('answerStyleSelect').value;
+      if (!job || !q) return;
+      try {
+        const txt = await callGeminiAPI(`Role: ${job.title} at ${job.organization}. Question: "${q}". Style: ${style}. Fact-locked, direct human spoken answer.`, state.verifiedProfile);
+        document.getElementById('generatedAnswerText').textContent = txt.trim();
+      } catch (e) {
+        document.getElementById('generatedAnswerText').textContent = `[${style}] In my work co-founding Formetrix, my 13 years in construction supervision, and my 10+ years in water resources management, I approach this directly using verified Python, FEM, and engineering governance workflows relevant to ${job.organization}.`;
+      }
+      document.getElementById('generatedAnswerBox').classList.remove('hidden');
+    }
+
+    async function getAICritique() {
+      const draft = document.getElementById('practiceAnswerInput').value.trim();
+      if (!draft) return;
+      const box = document.getElementById('critiqueResultBox');
+      try {
+        box.textContent = await callGeminiAPI(`Critique this interview answer (Score/10, 2 strengths, 2 improvements, flag any cliches or unverified claims): "${draft}"`, state.verifiedProfile);
+      } catch (e) {
+        box.textContent = `Offline Check: Keep sentences concrete, cite verified projects (Formetrix, HdWM FinBERT-ESG thesis, HEC-RAS floodplain work), and stay under 2 minutes.`;
+      }
+      box.classList.remove('hidden');
+    }
+
+    function renderSavedQAs(job) {
+      document.getElementById('savedQAList').innerHTML = (job.savedQA || []).map((item, idx) => `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+          <div class="flex justify-between"><strong class="text-indigo-600 dark:text-indigo-400">Q: ${escapeHtml(item.question)}</strong><button onclick="state.jobs.find(x=>x.id==='${job.id}').savedQA.splice(${idx},1); saveState(); onInterviewRoleChange();" class="text-rose-500">Remove</button></div>
+          <p class="whitespace-pre-line">${escapeHtml(item.answer)}</p>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400">No saved Q&As yet.</p>`;
+    }
+
+    function saveQAToCurrentRole(src) {
+      const job = state.jobs.find(j => j.id === activeInterviewRoleId);
+      const q = document.getElementById('activeQuestionInput').value.trim();
+      const a = src === 'ai' ? document.getElementById('generatedAnswerText').textContent.trim() : document.getElementById('practiceAnswerInput').value.trim();
+      if (!job || !q || !a) return;
+      job.savedQA = job.savedQA || [];
+      job.savedQA.unshift({ question: q, answer: a });
+      saveState(); renderSavedQAs(job); showToast('Q&A saved!', 'teal');
+    }
+
+    function setTimerPreset(s) { clearInterval(timerInterval); timerInterval = null; timerSeconds = s; document.getElementById('btnTimerToggle').textContent = 'Start'; updateTimerDisplay(); }
+    function updateTimerDisplay() { document.getElementById('timerDisplay').textContent = `${String(Math.floor(timerSeconds/60)).padStart(2,'0')}:${String(timerSeconds%60).padStart(2,'0')}`; }
+    function toggleTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; document.getElementById('btnTimerToggle').textContent = 'Resume'; }
+      else {
+        document.getElementById('btnTimerToggle').textContent = 'Pause';
+        timerInterval = setInterval(() => { if (timerSeconds > 0) { timerSeconds--; updateTimerDisplay(); } else { setTimerPreset(120); showToast('Time up!', 'amber'); } }, 1000);
+      }
+    }
+
+    // =========================================================================
+    // ADD / EDIT MODAL, DETAIL DRAWER & 7-PILLAR WEIGHTS
+    // =========================================================================
+    function openAddEditModal(id = null) {
+      const j = id ? state.jobs.find(x => x.id === id) : null;
+      document.getElementById('addEditModalTitle').textContent = j ? `Edit: ${j.title}` : 'Add Opportunity';
+      document.getElementById('formId').value = j ? j.id : '';
+      document.getElementById('formTitle').value = j ? j.title : '';
+      document.getElementById('formOrg').value = j ? j.organization : '';
+      document.getElementById('formCity').value = j ? j.city : '';
+      document.getElementById('formCountry').value = j ? j.country : 'Germany';
+      document.getElementById('formLanguages').value = j ? j.languages : 'English';
+      document.getElementById('formTrack').value = j ? j.bestTrack : TRACKS[0];
+      document.getElementById('formDomain').value = j ? j.domain : DOMAINS[0];
+      document.getElementById('formStatus').value = j ? j.status : 'New Match';
+      document.getElementById('formDeadline').value = j ? (j.deadline || '') : '';
+      document.getElementById('formUrl').value = j ? (j.applyUrl || '') : '';
+      document.getElementById('formRequirements').value = j ? (j.requirements || '') : '';
+      document.getElementById('formFitScore').value = j ? j.fitScore : 85;
+      document.getElementById('formNextStep').value = j ? (j.nextStep || '') : '';
+      document.getElementById('formNotes').value = j ? (j.notes || '') : '';
+      document.getElementById('addEditModal').classList.remove('hidden');
+    }
+    function closeAddEditModal() { document.getElementById('addEditModal').classList.add('hidden'); }
+
+    function autoScoreFormRole() {
+      const txt = `${document.getElementById('formTitle').value} ${document.getElementById('formRequirements').value}`.toLowerCase();
+      let score = 60;
+      if (['python', 'fem', 'structural', 'optimization', 'esg', 'carbon', 'hec-ras', 'bim', 'ifc'].some(k => txt.includes(k))) score += 25;
+      if (document.getElementById('formLanguages').value.toLowerCase().includes('english')) score += 10;
+      document.getElementById('formFitScore').value = Math.min(98, score);
+      showToast('Local 7-pillar Fit Score estimated!', 'teal');
+    }
+
+    function saveOpportunityForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('formId').value;
+      const existing = id ? state.jobs.find(j => j.id === id) : null;
+      const rec = {
+        id: existing ? existing.id : 'opp-' + Date.now(),
+        isSample: existing ? !!existing.isSample : false,
+        title: document.getElementById('formTitle').value.trim(),
+        organization: document.getElementById('formOrg').value.trim(),
+        city: document.getElementById('formCity').value.trim(),
+        country: document.getElementById('formCountry').value.trim(),
+        languages: document.getElementById('formLanguages').value.trim(),
+        bestTrack: document.getElementById('formTrack').value,
+        domain: document.getElementById('formDomain').value,
+        status: document.getElementById('formStatus').value,
+        deadline: document.getElementById('formDeadline').value,
+        applyUrl: document.getElementById('formUrl').value.trim(),
+        requirements: document.getElementById('formRequirements').value.trim(),
+        fitScore: Number(document.getElementById('formFitScore').value || 75),
+        semanticScore: existing ? existing.semanticScore : 0,
+        rerankScore: existing ? existing.rerankScore : 0,
+        knockoutFlags: existing ? (existing.knockoutFlags || []) : [],
+        nextStep: document.getElementById('formNextStep').value.trim(),
+        notes: document.getElementById('formNotes').value.trim(),
+        source: existing ? existing.source : 'Manual',
+        savedQA: existing ? (existing.savedQA || []) : []
+      };
+      if (existing) state.jobs[state.jobs.findIndex(j => j.id === existing.id)] = rec;
+      else state.jobs.unshift(rec);
+      saveState(); closeAddEditModal(); renderCurrentView(); showToast('Role saved.', 'teal');
+    }
+
+    function openDetailModal(id) {
+      const j = state.jobs.find(x => x.id === id);
+      if (!j) return;
+      document.getElementById('detailBadgesRow').innerHTML = `<span class="font-mono-num px-2 py-0.5 rounded-lg border text-xs font-bold ${getFitBadgeClass(j.fitScore)}">${j.fitScore}% Fit</span> ${renderTelemetryBadges(j)} ${renderTrackBadge(j.bestTrack)}`;
+      document.getElementById('detailTitle').textContent = j.title;
+      document.getElementById('detailOrgLoc').textContent = `${j.organization} • ${j.city}, ${j.country} • ${j.languages}`;
+      document.getElementById('detailEditBtn').onclick = () => { closeDetailModal(); openAddEditModal(id); };
+      document.getElementById('detailDeleteBtn').onclick = () => openConfirmModal('Delete Role', `Delete "${j.title}"?`, () => { state.jobs = state.jobs.filter(x => x.id !== id); saveState(); closeDetailModal(); renderCurrentView(); });
+
+      document.getElementById('detailBody').innerHTML = `
+        <div class="space-y-2"><div class="text-xs font-bold uppercase text-slate-500">Gatekeeper Status</div><div class="flex flex-wrap gap-1.5">${renderGatekeeperPills(j.knockoutFlags)}</div></div>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+          <div><strong>Domain:</strong> ${escapeHtml(j.domain)}</div>
+          <div><strong>Deadline:</strong> ${formatDateShort(j.deadline)} • <strong>Source:</strong> ${escapeHtml(j.source || 'Manual')}</div>
+          <div><strong>Requirements:</strong> ${escapeHtml(j.requirements)}</div>
+          <div><strong>Next Step:</strong> ${escapeHtml(j.nextStep || '—')}</div>
+          <div><strong>Notes:</strong> ${escapeHtml(j.notes || '—')}</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openCoverLetterForRole('${j.id}')" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">Draft Anti-Cliché Cover Letter</button>
+          ${j.applyUrl ? `<a href="${escapeHtml(j.applyUrl)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold">Open Apply Link</a>` : ''}
+        </div>
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
+
+    let tempWeights = {};
+    function openScoringModal() {
+      tempWeights = { ...state.weights };
+      document.getElementById('scoringWeightsContainer').innerHTML = PILLAR_META.map(p => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs"><span>${p.label}</span><strong id="wVal-${p.key}" class="font-mono-num">${tempWeights[p.key]}%</strong></div>
+          <input type="range" min="0" max="40" value="${tempWeights[p.key]}" oninput="tempWeights['${p.key}']=Number(this.value); document.getElementById('wVal-${p.key}').textContent=this.value+'%'; document.getElementById('weightSumLabel').textContent=Object.values(tempWeights).reduce((a,b)=>a+Number(b),0)+'%';" class="w-full accent-indigo-600" />
+        </div>
+      `).join('');
+      document.getElementById('weightSumLabel').textContent = Object.values(tempWeights).reduce((a, b) => a + Number(b), 0) + '%';
+      document.getElementById('scoringModal').classList.remove('hidden');
+    }
+    function applyScoringWeights() { state.weights = { ...tempWeights }; saveState(); document.getElementById('scoringModal').classList.add('hidden'); showToast('7-Pillar weights saved.', 'teal'); }
+
+    function openConfirmModal(title, msg, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      document.getElementById('confirmOkBtn').onclick = () => { document.getElementById('confirmModal').classList.add('hidden'); onOk(); };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      populateDropdowns();
+      switchView('dashboard');
+      syncDailyJobsJson(true);
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

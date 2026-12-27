@@ -1,0 +1,11 @@
+{
+  "updatedAt": null,
+  "modelPipeline": {
+    "stage1": "Arbeitnow + Arbeitsagentur + EURAXESS + German Market Gatekeeper",
+    "stage2": "intfloat/multilingual-e5-small (4-Track Max-Pooling)",
+    "stage3": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+  },
+  "totalScanned": 0,
+  "priority90Count": 0,
+  "jobs": []
+}
