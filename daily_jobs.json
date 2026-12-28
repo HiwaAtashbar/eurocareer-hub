@@ -1,11 +1,37 @@
 {
-  "updatedAt": null,
+  "updatedAt": "2026-12-28T01:10:24.123871+00:00",
   "modelPipeline": {
     "stage1": "Arbeitnow + Arbeitsagentur + EURAXESS + German Market Gatekeeper",
     "stage2": "intfloat/multilingual-e5-small (4-Track Max-Pooling)",
     "stage3": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
   },
-  "totalScanned": 0,
+  "totalScanned": 861,
   "priority90Count": 0,
-  "jobs": []
+  "jobs": [
+    {
+      "id": "an-entwicklungsingenieur-konstrukti",
+      "title": "Entwicklungsingenieur Konstruktion (m/w/d)",
+      "organization": "MY Humancapital GmbH",
+      "city": "Munich",
+      "country": "Germany",
+      "domain": "Computational Modeling",
+      "bestTrack": "Computational Structural Engineering & Python",
+      "languages": "English / German",
+      "contractType": "Unbefristeter arbeitsvertrag, berufserfahren",
+      "seniority": "Experienced / Specialist",
+      "requirements": "Im Auftrag unseres Partnerunternehmens in München suchen wir Sie zum nächstmöglichen Zeitpunkt als „Entwicklungsingenieur Konstruktion (m/w/d)“. Aufgaben Als Entwicklungsingenieur (m/w/d) entwickeln und konstruieren Sie eigenständig Baugruppen und Einzelbauteile unter Berücksichtigung technischer Anforderungen Zudem erstellen Sie Konstruktionskonzepte, führen Dimensionierungen durch und erarbeiten normgerechte Fertigungsunterlagen Darüber hinaus definieren und koordinieren Sie Bauteil-...",
+      "deadline": "",
+      "applyUrl": "https://www.arbeitnow.com/jobs/companies/my-humancapital-gmbh/entwicklungsingenieur-konstruktion-munich-414271",
+      "fitScore": 70,
+      "semanticScore": 72.1,
+      "rerankScore": 60.0,
+      "knockoutFlags": [],
+      "status": "New Match",
+      "lastFollowUp": "",
+      "nextStep": "Review match & draft anti-cliché cover letter",
+      "notes": "Track: Computational Structural Engineering & Python | E5: 72.1 | CrossEncoder: 60.0 | Source: Arbeitnow",
+      "source": "Arbeitnow",
+      "fetchedAt": "2026-12-28T01:10:24.122765+00:00"
+    }
+  ]
 }
