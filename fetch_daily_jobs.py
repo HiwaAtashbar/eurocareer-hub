@@ -1,19 +1,25 @@
+import base64
 import json
 import math
+import os
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from html import unescape
-from urllib.parse import quote
+from html.parser import HTMLParser
+from urllib.parse import quote, urljoin
 
 import numpy as np
 import requests
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
+BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
 # ==============================================================================
 # 1. MULTI-PROTOTYPE 4-TRACK PROFILES (English + German Focused Sub-Prototypes)
-#    Using focused 25-40 word prototypes instead of one long biography fixes
-#    asymmetric dilution in E5 Bi-Encoder & mMARCO Cross-Encoder scoring.
 # ==============================================================================
 TRACK_PROTOTYPES = {
     "Computational Structural Engineering & Python": [
@@ -83,23 +89,23 @@ TRACK_PROTOTYPES = {
     ],
 }
 
-# Compact track summaries for Cross-Encoder query side (optimal length for mMARCO)
+# Natural-language intent queries for mMARCO Cross-Encoder (matches its training distribution)
 TRACK_CE_QUERIES = {
     "Computational Structural Engineering & Python": (
-        "Structural Engineer, Computational Modeling, FEM, Matrix Analysis, Structural Optimization, "
-        "Eurocode 3, Python, RFEM, ANSYS, ABAQUS, Tragwerksplanung, Statik, Berechnungsingenieur"
+        "Job for a structural engineer or computational engineer working with finite element analysis (FEM), "
+        "structural optimization, Eurocode, Tragwerksplanung, Statik, RFEM, ANSYS, or Python engineering automation."
     ),
     "ESG, Embodied Carbon & Construction Digitization": (
-        "ESG Analytics, Embodied Carbon, LCA, ÖKOBAUDAT, Sustainability in Construction, BIM, IFC, "
-        "DIN 276, Python Automation, Business Management, Ökobilanzierung, Nachhaltiges Bauen"
+        "Job for an ESG analyst, sustainability engineer, embodied carbon LCA specialist (ÖKOBAUDAT, Ökobilanzierung), "
+        "or BIM/IFC construction digitization engineer using Python and business strategy."
     ),
     "Civil Infrastructure, Supervision & Water Resources": (
-        "Civil Engineer, Water Resources, Hydraulic Engineering, HEC-RAS, GIS, Dam Safety, "
-        "Floodplain Modeling, Construction Supervision, Infrastructure Project Management, Wasserbau"
+        "Job for a civil engineer or project manager in water resources, hydraulic engineering (Wasserbau), "
+        "flood protection, HEC-RAS, GIS, infrastructure supervision, bridges, or technical expert assessment."
     ),
     "Applied Research & Engineering Data Science": (
-        "Applied Research Engineer, Wissenschaftlicher Mitarbeiter, PhD Researcher, Engineering "
-        "Data Scientist, Python, Machine Learning, NLP, Numerical Optimization, Computational Mechanics"
+        "Research engineer, Wissenschaftlicher Mitarbeiter, PhD researcher, or engineering data scientist "
+        "working on computational modeling, numerical optimization, machine learning, NLP, and Python."
     ),
 }
 
@@ -111,48 +117,51 @@ TRACK_TO_DASHBOARD_DOMAIN = {
 }
 
 # ==============================================================================
-# 2. HIGH-RECALL SEARCH QUERIES (Short 1-2 Word Queries for Arbeitsagentur AND Logic)
+# 2. SEARCH QUERIES, SKILL ANCHORS & LOCATION NORMALIZATION
 # ==============================================================================
 BA_QUERIES = [
-    # Structural & FEM (DE + EN)
     "Structural Engineer",
     "Berechnungsingenieur",
     "Tragwerksplaner",
     "Statiker",
-    "Finite Elemente",
     "FEM Ingenieur",
-    "Computational Engineer",
     "Simulationsingenieur",
-    # BIM, ESG & Carbon
     "BIM Ingenieur",
     "ESG Analyst",
-    "Nachhaltigkeit Bau",
     "Ökobilanzierung",
-    "Carbon Engineer",
     "Sustainability Engineer",
-    # Water & Civil Infrastructure
     "Wasserbau",
     "Wasserwirtschaft",
     "Bauingenieur Infrastruktur",
-    "Water Engineer",
-    # Research, Python & Engineering Data Science
     "Wissenschaftlicher Mitarbeiter Bauingenieur",
     "Python Ingenieur",
     "Data Scientist",
 ]
 
-# EURAXESS: broad base feed + crisp single-keyword RSS feeds (avoid multi-word 0-hit queries)
-EURAXESS_FEEDS = [
-    "https://euraxess.ec.europa.eu/jobs/rss",
-    "https://euraxess.ec.europa.eu/jobs/rss?keywords=structural",
-    "https://euraxess.ec.europa.eu/jobs/rss?keywords=civil+engineering",
-    "https://euraxess.ec.europa.eu/jobs/rss?keywords=computational",
-    "https://euraxess.ec.europa.eu/jobs/rss?keywords=sustainability",
-    "https://euraxess.ec.europa.eu/jobs/rss?keywords=water",
-    "https://euraxess.ec.europa.eu/jobs/rss?keywords=python",
+ADZUNA_QUERIES = [
+    ("de", "Structural Engineer Python"),
+    ("de", "Berechnungsingenieur FEM"),
+    ("de", "Tragwerksplaner"),
+    ("de", "BIM IFC Python"),
+    ("de", "ESG Carbon LCA"),
+    ("de", "Wasserbau Ingenieur"),
+    ("de", "Wissenschaftlicher Mitarbeiter Bauingenieur"),
+    ("de", "Computational Engineer"),
+    ("ch", "Structural Engineer"),
+    ("ch", "Wasserbau Ingenieur"),
+    ("at", "Structural Engineer"),
+    ("nl", "Structural Engineer"),
 ]
 
-# Core verifiable skills for hybrid skill-anchor verification (up to +8 pts)
+EURAXESS_KEYWORDS = [
+    "structural engineering",
+    "computational mechanics",
+    "finite element",
+    "embodied carbon",
+    "water resources",
+    "BIM IFC",
+]
+
 SKILL_ANCHORS = {
     "Computational Structural Engineering & Python": [
         "python", "fem", "finite element", "finite-elemente", "statik", "tragwerks",
@@ -178,6 +187,41 @@ SKILL_ANCHORS = {
     ],
 }
 
+CITY_TO_COUNTRY = {
+    # Switzerland
+    "bern": "Switzerland", "zurich": "Switzerland", "zürich": "Switzerland",
+    "basel": "Switzerland", "geneva": "Switzerland", "genf": "Switzerland",
+    "genève": "Switzerland", "lausanne": "Switzerland", "zug": "Switzerland",
+    "winterthur": "Switzerland", "st. gallen": "Switzerland", "luzern": "Switzerland",
+    "lucerne": "Switzerland", "aarau": "Switzerland", "biel": "Switzerland",
+    "fribourg": "Switzerland", "schaffhausen": "Switzerland", "chur": "Switzerland",
+    "switzerland": "Switzerland", "schweiz": "Switzerland",
+    # France
+    "paris": "France", "lyon": "France", "cesson": "France", "toulouse": "France",
+    "marseille": "France", "lille": "France", "strasbourg": "France",
+    "grenoble": "France", "nantes": "France", "bordeaux": "France",
+    "rennes": "France", "montpellier": "France", "nice": "France", "france": "France",
+    # Austria
+    "vienna": "Austria", "wien": "Austria", "graz": "Austria", "linz": "Austria",
+    "salzburg": "Austria", "innsbruck": "Austria", "klagenfurt": "Austria",
+    "austria": "Austria", "österreich": "Austria",
+    # Netherlands
+    "amsterdam": "Netherlands", "rotterdam": "Netherlands", "delft": "Netherlands",
+    "eindhoven": "Netherlands", "utrecht": "Netherlands", "the hague": "Netherlands",
+    "den haag": "Netherlands", "groningen": "Netherlands", "leiden": "Netherlands",
+    "wageningen": "Netherlands", "netherlands": "Netherlands",
+    # Belgium & Luxembourg
+    "brussels": "Belgium", "bruxelles": "Belgium", "antwerp": "Belgium",
+    "ghent": "Belgium", "leuven": "Belgium", "belgium": "Belgium",
+    "luxembourg": "Luxembourg", "luxemburg": "Luxembourg",
+    # Nordics & UK
+    "copenhagen": "Denmark", "aarhus": "Denmark", "denmark": "Denmark",
+    "stockholm": "Sweden", "gothenburg": "Sweden", "malmö": "Sweden", "sweden": "Sweden",
+    "oslo": "Norway", "trondheim": "Norway", "norway": "Norway",
+    "london": "United Kingdom", "cambridge": "United Kingdom", "oxford": "United Kingdom",
+    "manchester": "United Kingdom", "edinburgh": "United Kingdom", "uk": "United Kingdom",
+}
+
 SOUTH_WEST_GERMANY = [
     "mannheim", "heidelberg", "stuttgart", "karlsruhe", "frankfurt",
     "munich", "münchen", "freiburg", "darmstadt", "wiesbaden",
@@ -190,7 +234,7 @@ SOUTH_WEST_GERMANY = [
 
 EUROPE_PREFERRED = [
     "germany", "deutschland", "switzerland", "schweiz", "zurich", "zürich",
-    "basel", "lausanne", "austria", "österreich", "vienna", "wien", "graz",
+    "basel", "bern", "lausanne", "austria", "österreich", "vienna", "wien",
     "netherlands", "delft", "amsterdam", "eindhoven", "luxembourg",
     "belgium", "denmark", "sweden", "norway", "france", "europe", "emea", "remote",
 ]
@@ -219,10 +263,15 @@ RE_ENGLISH_SIGNAL = re.compile(
     re.IGNORECASE,
 )
 
+RE_FRENCH_ONLY = re.compile(
+    r"(\bf\s*/\s*h\b|\bh\s*/\s*f\b|\bingénieur\b|\bvous\s+êtes\b|\brejoignez\b|\bmissions\s*:|\bposte\s+en\s+cdi\b)",
+    re.IGNORECASE,
+)
+
 RE_PHD_REQUIRED = re.compile(
     r"(abgeschlossene\s+promotion|erfolgreich\s+abgeschlossene\s+promotion|"
     r"phd\s+(degree\s+)?(is\s+)?required|must\s+hold\s+a\s+phd|"
-    r"doctorate\s+(is\s+)?required|completed\s+phd|postdoc|post-doctoral)",
+    r"doctorate\s+(is\s+)?required|completed\s+phd|\bpostdoc\b|\bpost-doctoral\b)",
     re.IGNORECASE,
 )
 
@@ -237,14 +286,17 @@ RE_SCRUM_PURE = re.compile(
     re.IGNORECASE,
 )
 
-# Pre-filter noise titles (sales, nursing, warehouse, drivers, etc.) before transformer
+# Pre-filter irrelevant & student/internship titles before transformer scoring
 RE_IRRELEVANT_TITLE = re.compile(
     r"(\bpflege|\bkrankenpfleg|\blager|\bverkäufer|\bvertriebsmitarbeiter|"
     r"\bkassierer|\bfahrer\b|\bkoch\b|\bkellner|\breinigung|\bfriseur|"
     r"\bmechatroniker\b|\belektriker\b|\bheizungsbauer|\bmaler\b|\bdachdecker|"
     r"\baccount\s+executive|\bsales\s+representative|\bcustomer\s+support|"
-    r"\brecruiter\b|\bhr\s+manager|\bmarketing\s+intern|\bpraktikant|\bwerkstudent|"
-    r"\bausbildung\b|\bazubi\b)",
+    r"\brecruiter\b|\bhr\s+manager|\bmarketing\s+manager|"
+    r"\bintern\b|\binternship\b|\bpraktikant|\bpraktikum\b|\bwerkstudent|"
+    r"\bworking\s+student\b|\bstudent\s+assistant\b|\bmasterarbeit\b|"
+    r"\bbachelorarbeit\b|\babschlussarbeit\b|\btrainee\b|\bausbildung\b|"
+    r"\bazubi\b|\bstage\b|\bstudierende\b)",
     re.IGNORECASE,
 )
 
@@ -256,15 +308,29 @@ def clean_html(raw: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def infer_city_country(location_str: str, default_country: str = "Germany") -> tuple[str, str]:
+    loc = (location_str or "").strip()
+    if not loc:
+        return default_country, default_country
+    city = loc.split(",")[0].strip()
+    lower_loc = loc.lower()
+    for token, country in CITY_TO_COUNTRY.items():
+        if re.search(rf"\b{re.escape(token)}\b", lower_loc):
+            return city, country
+    return city, default_country
+
+
 # ==============================================================================
-# 3. STAGE 1: HIGH-RECALL MULTI-SOURCE DATA INGESTION
+# 3. STAGE 1: MULTI-SOURCE INGESTION WITH FULL DIAGNOSTICS
 # ==============================================================================
-def fetch_arbeitnow(max_pages: int = 6) -> list[dict]:
+def fetch_arbeitnow(max_pages: int = 6) -> tuple[list[dict], str]:
     jobs = []
+    errors = []
     for page in range(1, max_pages + 1):
         try:
             resp = requests.get(
                 f"https://www.arbeitnow.com/api/job-board-api?page={page}",
+                headers={"User-Agent": BROWSER_UA, "Accept": "application/json"},
                 timeout=20,
             )
             resp.raise_for_status()
@@ -277,14 +343,15 @@ def fetch_arbeitnow(max_pages: int = 6) -> list[dict]:
                     continue
                 desc = clean_html(item.get("description", ""))
                 location = item.get("location") or "Germany"
+                city, country = infer_city_country(location, default_country="Germany")
                 tags = ", ".join(item.get("tags") or [])
-                full_text = f"{title}. Tags: {tags}. {desc}"
+                full_text = f"{title}. Tags: {tags}. Location: {city}, {country}. {desc}"
                 jobs.append({
                     "id": f"an-{str(item.get('slug', ''))[:32]}",
                     "title": title,
                     "organization": item.get("company_name") or "Unknown",
-                    "city": location.split(",")[0].strip(),
-                    "country": "Germany",
+                    "city": city,
+                    "country": country,
                     "contractType": ", ".join(item.get("job_types") or ["Full-time"]),
                     "seniority": "Experienced / Specialist",
                     "rawText": full_text,
@@ -296,26 +363,60 @@ def fetch_arbeitnow(max_pages: int = 6) -> list[dict]:
                     "englishBySource": False,
                 })
         except Exception as exc:
-            print(f"[Warn] Arbeitnow page {page}: {exc}")
+            errors.append(f"p{page}: {exc}")
             break
-    return jobs
+    status = f"OK ({len(jobs)} kept)" if jobs else f"Failed ({'; '.join(errors)[:160]})"
+    return jobs, status
 
 
-def fetch_bundesagentur() -> list[dict]:
+def fetch_bundesagentur() -> tuple[list[dict], str]:
+    """
+    Fetches from official Bundesagentur für Arbeit Jobsuche API.
+    Automatically probes pc/v4/jobs and pc/v4/app/jobs with browser headers
+    and logs exact HTTP status if geo-blocked/rejected from GitHub runner IP.
+    """
     jobs = []
-    headers = {"X-API-Key": "jobboerse-jobsuche", "User-Agent": "EuroCareerHub/3.0"}
     seen_refs = set()
+    headers = {
+        "X-API-Key": "jobboerse-jobsuche",
+        "User-Agent": BROWSER_UA,
+        "Accept": "application/json",
+        "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+    }
+
+    # Probe working endpoint once before looping all queries
+    working_base = None
+    probe_errors = []
+    for base in [
+        "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs",
+        "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/app/jobs",
+    ]:
+        try:
+            r = requests.get(f"{base}?was=Ingenieur&size=5&page=1", headers=headers, timeout=15)
+            if r.status_code == 200:
+                payload = r.json()
+                if isinstance(payload, dict) and "stellenangebote" in payload:
+                    working_base = base
+                    break
+                probe_errors.append(f"{base.split('/')[-2]}: 200 but keys={list(payload.keys())[:4]}")
+            else:
+                probe_errors.append(f"{base.split('/')[-2]}: HTTP {r.status_code} {r.text[:80]}")
+        except Exception as exc:
+            probe_errors.append(f"{base.split('/')[-2]}: {exc}")
+
+    if not working_base:
+        diag = "Blocked/Unavailable: " + " | ".join(probe_errors)[:220]
+        print(f"[Warn] Arbeitsagentur {diag}")
+        return [], diag
 
     for query in BA_QUERIES:
-        url = (
-            "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs"
-            f"?was={quote(query)}&size=30&page=1&veroeffentlichtseit=21"
-        )
+        url = f"{working_base}?was={quote(query)}&size=25&page=1&veroeffentlichtseit=21"
         try:
             resp = requests.get(url, headers=headers, timeout=20)
-            resp.raise_for_status()
+            if resp.status_code != 200:
+                continue
             for item in resp.json().get("stellenangebote", []):
-                ref = item.get("refnr")
+                ref = item.get("refnr") or item.get("referenznummer")
                 if not ref or ref in seen_refs:
                     continue
                 seen_refs.add(ref)
@@ -327,9 +428,12 @@ def fetch_bundesagentur() -> list[dict]:
                 city = ort_obj.get("ort") or "Germany"
                 region = ort_obj.get("region") or ""
                 country = ort_obj.get("land") or "Germany"
+                if country.lower() == "deutschland":
+                    country = "Germany"
                 beruf = item.get("beruf") or ""
                 apply_url = (
                     item.get("externeUrl")
+                    or item.get("externeURL")
                     or f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{ref}"
                 )
                 full_text = (
@@ -338,6 +442,7 @@ def fetch_bundesagentur() -> list[dict]:
                 )
                 jobs.append({
                     "id": f"ba-{ref}",
+                    "baRef": ref,
                     "title": title,
                     "organization": org,
                     "city": city,
@@ -354,104 +459,208 @@ def fetch_bundesagentur() -> list[dict]:
                 })
         except Exception as exc:
             print(f"[Warn] Arbeitsagentur query '{query}': {exc}")
-    return jobs
+
+    return jobs, f"OK ({len(jobs)} kept via {working_base.split('/')[-2]})"
 
 
-def fetch_euraxess() -> list[dict]:
+def enrich_bundesagentur_details(shortlist: list[dict], max_calls: int = 20) -> None:
+    """Enriches shortlisted Arbeitsagentur jobs with full job description text before Stage 3."""
+    headers = {
+        "X-API-Key": "jobboerse-jobsuche",
+        "User-Agent": BROWSER_UA,
+        "Accept": "application/json",
+    }
+    count = 0
+    for job in shortlist:
+        if count >= max_calls or job.get("source") != "Arbeitsagentur":
+            continue
+        ref = job.get("baRef")
+        if not ref:
+            continue
+        try:
+            encoded = base64.b64encode(str(ref).encode("utf-8")).decode("ascii")
+            url = f"https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobdetails/{encoded}"
+            r = requests.get(url, headers=headers, timeout=12)
+            if r.status_code == 200:
+                detail = r.json()
+                desc = clean_html(detail.get("stellenbeschreibung") or "")
+                if desc:
+                    job["rawText"] = f"{job['title']}. {desc}"
+                    job["requirements"] = " ".join(desc.split()[:50]) + ("..." if len(desc.split()) > 50 else "")
+                    count += 1
+        except Exception:
+            continue
+    if count:
+        print(f"[Stage 2.5] Enriched {count} Arbeitsagentur jobs with full descriptions.")
+
+
+def fetch_adzuna() -> tuple[list[dict], str]:
+    """
+    Official Adzuna API (Free tier: developer.adzuna.com).
+    Covers Germany (de), Switzerland (ch), Austria (at), and Netherlands (nl).
+    Requires ADZUNA_APP_ID and ADZUNA_APP_KEY in GitHub Secrets.
+    """
+    app_id = os.getenv("ADZUNA_APP_ID", "").strip()
+    app_key = os.getenv("ADZUNA_APP_KEY", "").strip()
+    if not app_id or not app_key:
+        return [], "Not configured (add optional free ADZUNA_APP_ID & ADZUNA_APP_KEY Secrets)"
+
+    country_map = {"de": "Germany", "ch": "Switzerland", "at": "Austria", "nl": "Netherlands"}
+    jobs = []
+    seen_ids = set()
+    errors = []
+
+    for cc, query in ADZUNA_QUERIES:
+        url = (
+            f"https://api.adzuna.com/v1/api/jobs/{cc}/search/1"
+            f"?app_id={quote(app_id)}&app_key={quote(app_key)}"
+            f"&results_per_page=25&what={quote(query)}&max_days_old=21&content-type=application/json"
+        )
+        try:
+            resp = requests.get(url, headers={"User-Agent": BROWSER_UA}, timeout=20)
+            if resp.status_code != 200:
+                errors.append(f"{cc}/{query}: HTTP {resp.status_code}")
+                continue
+            for item in resp.json().get("results", []):
+                jid = str(item.get("id") or "")
+                if not jid or jid in seen_ids:
+                    continue
+                seen_ids.add(jid)
+                title = clean_html(item.get("title") or "")
+                if not title or RE_IRRELEVANT_TITLE.search(title):
+                    continue
+                org = clean_html((item.get("company") or {}).get("display_name") or "Unknown")
+                loc_display = (item.get("location") or {}).get("display_name") or country_map[cc]
+                city, country = infer_city_country(loc_display, default_country=country_map[cc])
+                desc = clean_html(item.get("description") or "")
+                jobs.append({
+                    "id": f"az-{cc}-{jid}",
+                    "title": title,
+                    "organization": org,
+                    "city": city,
+                    "country": country,
+                    "contractType": item.get("contract_time") or item.get("contract_type") or "Full-time",
+                    "seniority": "Experienced / Specialist",
+                    "rawText": f"{title}. Company: {org}. Location: {city}, {country}. Query: {query}. {desc}",
+                    "requirements": " ".join(desc.split()[:50]) + ("..." if len(desc.split()) > 50 else ""),
+                    "deadline": "",
+                    "applyUrl": item.get("redirect_url") or "",
+                    "source": f"Adzuna-{cc.upper()}",
+                    "isRemote": "remote" in f"{title} {desc}".lower(),
+                    "englishBySource": False,
+                })
+        except Exception as exc:
+            errors.append(f"{cc}/{query}: {exc}")
+
+    status = f"OK ({len(jobs)} kept)" if jobs else f"0 results ({'; '.join(errors)[:160]})"
+    return jobs, status
+
+
+class _EuraxessLinkParser(HTMLParser):
+    """Lightweight built-in HTML parser for EURAXESS search results pages."""
+    def __init__(self):
+        super().__init__()
+        self.results = []
+        self._in_link = False
+        self._href = ""
+        self._buf = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            attr_dict = dict(attrs)
+            href = attr_dict.get("href", "")
+            if re.match(r"^(/jobs/\d+|https://euraxess\.ec\.europa\.eu/jobs/\d+)", href):
+                self._in_link = True
+                self._href = urljoin("https://euraxess.ec.europa.eu", href)
+                self._buf = []
+
+    def handle_data(self, data):
+        if self._in_link:
+            self._buf.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._in_link:
+            title = re.sub(r"\s+", " ", "".join(self._buf)).strip()
+            if len(title) >= 12 and not title.lower().startswith("read more"):
+                self.results.append((title, self._href))
+            self._in_link = False
+            self._href = ""
+            self._buf = []
+
+
+def fetch_euraxess() -> tuple[list[dict], str]:
+    """
+    Fetches European research positions from EURAXESS search pages (with HTML parser)
+    and falls back to RSS if available.
+    """
     jobs = []
     seen_links = set()
-    headers = {"User-Agent": "EuroCareerHub/3.0 (Research Job Aggregator)"}
+    errors = []
+    headers = {
+        "User-Agent": BROWSER_UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
 
-    for feed_url in EURAXESS_FEEDS:
+    for kw in EURAXESS_KEYWORDS:
+        url = f"https://euraxess.ec.europa.eu/jobs/search?keywords={quote(kw)}"
         try:
-            resp = requests.get(feed_url, headers=headers, timeout=25)
-            resp.raise_for_status()
-            root = ET.fromstring(resp.content)
-
-            items = root.findall(".//item") or root.findall(".//{http://www.w3.org/2005/Atom}entry")
-            for idx, elem in enumerate(items[:25]):
-                def get_tag(names):
-                    for n in names:
-                        node = elem.find(n)
-                        if node is not None and node.text:
-                            return node.text.strip()
-                    return ""
-
-                title = clean_html(get_tag(["title", "{http://www.w3.org/2005/Atom}title"]))
-                link = get_tag(["link", "{http://www.w3.org/2005/Atom}id"])
-                if not link:
-                    link_node = elem.find("{http://www.w3.org/2005/Atom}link")
-                    if link_node is not None:
-                        link = link_node.attrib.get("href", "")
-                if not title or link in seen_links:
+            resp = requests.get(url, headers=headers, timeout=22)
+            if resp.status_code != 200:
+                errors.append(f"{kw}: HTTP {resp.status_code}")
+                continue
+            parser = _EuraxessLinkParser()
+            parser.feed(resp.text)
+            for idx, (title, link) in enumerate(parser.results[:15]):
+                if link in seen_links or RE_IRRELEVANT_TITLE.search(title):
                     continue
                 seen_links.add(link)
-
-                desc = clean_html(
-                    get_tag([
-                        "description",
-                        "{http://www.w3.org/2005/Atom}summary",
-                        "{http://www.w3.org/2005/Atom}content",
-                    ])
-                )
-
                 country = "Europe"
-                for c in [
-                    "Germany", "Switzerland", "Austria", "Netherlands",
-                    "Belgium", "Denmark", "Sweden", "Norway", "France", "Luxembourg",
-                ]:
-                    if c.lower() in desc.lower() or c.lower() in title.lower():
+                for c in ["Germany", "Switzerland", "Austria", "Netherlands", "Belgium", "Denmark", "Sweden", "Norway", "France"]:
+                    if c.lower() in title.lower():
                         country = c
                         break
-
-                deadline_match = re.search(
-                    r"(\d{1,2}\s+[A-Za-z]{3,9}\s+202\d|\d{4}-\d{2}-\d{2})", desc
-                )
-                deadline = deadline_match.group(1) if deadline_match else ""
-
-                org_match = re.search(
-                    r"(University|Universität|Technische Universität|Fraunhofer|ETH|EPFL|"
-                    r"TU\s+\w+|Helmholtz|Max Planck|Institute)[^.,;]{0,50}",
-                    f"{title} {desc}",
-                )
-                org = org_match.group(0).strip() if org_match else "European Research Institution"
-
                 jobs.append({
                     "id": f"eu-{abs(hash(link)) % 10**9}-{idx}",
                     "title": title,
-                    "organization": org,
+                    "organization": "European Research Institution (EURAXESS)",
                     "city": country,
                     "country": country,
                     "contractType": "Research / Academic",
                     "seniority": "Researcher / PhD / Specialist",
-                    "rawText": f"{title}. Organization: {org}. Country: {country}. {desc}",
-                    "requirements": " ".join(desc.split()[:50]) + ("..." if len(desc.split()) > 50 else ""),
-                    "deadline": deadline,
+                    "rawText": f"{title}. European research position in {kw}. Working language is English.",
+                    "requirements": f"EURAXESS research listing matched keyword: {kw}. Open link for full academic call.",
+                    "deadline": "",
                     "applyUrl": link,
                     "source": "EURAXESS",
                     "isRemote": False,
                     "englishBySource": True,
                 })
         except Exception as exc:
-            print(f"[Warn] EURAXESS feed '{feed_url}': {exc}")
-    return jobs
+            errors.append(f"{kw}: {exc}")
+
+    status = f"OK ({len(jobs)} kept)" if jobs else f"0 results ({'; '.join(errors)[:180]})"
+    return jobs, status
 
 
-def fetch_jobicy() -> list[dict]:
-    """Free public API for English-language remote/hybrid jobs in Germany & Europe."""
+def fetch_jobicy() -> tuple[list[dict], str]:
     jobs = []
     seen_ids = set()
+    errors = []
     endpoints = [
         "https://jobicy.com/api/v2/remote-jobs?count=50&geo=germany",
         "https://jobicy.com/api/v2/remote-jobs?count=50&geo=europe&tag=python",
         "https://jobicy.com/api/v2/remote-jobs?count=50&geo=europe&tag=data",
+        "https://jobicy.com/api/v2/remote-jobs?count=50&geo=europe&tag=engineering",
     ]
-    headers = {"User-Agent": "EuroCareerHub/3.0"}
+    headers = {"User-Agent": BROWSER_UA, "Accept": "application/json"}
 
     for url in endpoints:
         try:
             resp = requests.get(url, headers=headers, timeout=20)
-            resp.raise_for_status()
+            if resp.status_code != 200:
+                errors.append(f"HTTP {resp.status_code}")
+                continue
             for item in resp.json().get("jobs", []):
                 jid = str(item.get("id") or "")
                 if not jid or jid in seen_ids:
@@ -463,14 +672,22 @@ def fetch_jobicy() -> list[dict]:
                 org = clean_html(item.get("companyName") or "Unknown")
                 geo = clean_html(item.get("jobGeo") or "Europe")
                 desc = clean_html(item.get("jobDescription") or item.get("jobExcerpt") or "")
-                industry = ", ".join(item.get("jobIndustry") or []) if isinstance(item.get("jobIndustry"), list) else str(item.get("jobIndustry") or "")
+                industry = (
+                    ", ".join(item.get("jobIndustry") or [])
+                    if isinstance(item.get("jobIndustry"), list)
+                    else str(item.get("jobIndustry") or "")
+                )
                 jobs.append({
                     "id": f"jc-{jid}",
                     "title": title,
                     "organization": org,
                     "city": "Remote",
                     "country": geo,
-                    "contractType": ", ".join(item.get("jobType") or ["Full-time"]) if isinstance(item.get("jobType"), list) else str(item.get("jobType") or "Full-time"),
+                    "contractType": (
+                        ", ".join(item.get("jobType") or ["Full-time"])
+                        if isinstance(item.get("jobType"), list)
+                        else str(item.get("jobType") or "Full-time")
+                    ),
                     "seniority": clean_html(item.get("jobLevel") or "Experienced / Specialist"),
                     "rawText": f"{title}. Industry: {industry}. Location: {geo}. {desc}",
                     "requirements": " ".join(desc.split()[:50]) + ("..." if len(desc.split()) > 50 else ""),
@@ -481,32 +698,35 @@ def fetch_jobicy() -> list[dict]:
                     "englishBySource": True,
                 })
         except Exception as exc:
-            print(f"[Warn] Jobicy '{url}': {exc}")
-    return jobs
+            errors.append(str(exc))
+
+    status = f"OK ({len(jobs)} kept)" if jobs else f"Failed ({'; '.join(errors)[:160]})"
+    return jobs, status
 
 
-def fetch_remotive() -> list[dict]:
-    """Free public API for English-language Python, Data Science & Engineering roles in Europe."""
+def fetch_remotive() -> tuple[list[dict], str]:
     jobs = []
     seen_ids = set()
+    errors = []
     endpoints = [
         "https://remotive.com/api/remote-jobs?category=data&limit=40",
         "https://remotive.com/api/remote-jobs?search=python&limit=40",
         "https://remotive.com/api/remote-jobs?search=sustainability&limit=25",
     ]
-    headers = {"User-Agent": "EuroCareerHub/3.0"}
+    headers = {"User-Agent": BROWSER_UA, "Accept": "application/json"}
 
     for url in endpoints:
         try:
             resp = requests.get(url, headers=headers, timeout=20)
-            resp.raise_for_status()
+            if resp.status_code != 200:
+                errors.append(f"HTTP {resp.status_code}")
+                continue
             for item in resp.json().get("jobs", []):
                 jid = str(item.get("id") or "")
                 if not jid or jid in seen_ids:
                     continue
                 loc = (item.get("candidate_required_location") or "").strip()
                 loc_lower = loc.lower()
-                # Keep Europe, Germany, EMEA, or Worldwide roles only
                 if loc_lower and not any(
                     k in loc_lower for k in ["europe", "germany", "emea", "worldwide", "anywhere", "eu", "cet"]
                 ):
@@ -535,12 +755,77 @@ def fetch_remotive() -> list[dict]:
                     "englishBySource": True,
                 })
         except Exception as exc:
-            print(f"[Warn] Remotive '{url}': {exc}")
-    return jobs
+            errors.append(str(exc))
+
+    status = f"OK ({len(jobs)} kept)" if jobs else f"0 results ({'; '.join(errors)[:160]})"
+    return jobs, status
+
+
+def fetch_himalayas() -> tuple[list[dict], str]:
+    """Free public JSON API for English-language remote jobs filtered to Europe/Germany/EMEA."""
+    jobs = []
+    seen_ids = set()
+    errors = []
+    headers = {"User-Agent": BROWSER_UA, "Accept": "application/json"}
+
+    for offset in [0, 20, 40]:
+        try:
+            resp = requests.get(
+                f"https://himalayas.app/jobs/api?limit=20&offset={offset}",
+                headers=headers,
+                timeout=20,
+            )
+            if resp.status_code != 200:
+                errors.append(f"HTTP {resp.status_code}")
+                break
+            data = resp.json().get("jobs", [])
+            if not data:
+                break
+            for item in data:
+                guid = str(item.get("guid") or item.get("applicationLink") or "")
+                if not guid or guid in seen_ids:
+                    continue
+                locs = item.get("locationRestrictions") or []
+                locs_str = ", ".join(locs) if isinstance(locs, list) else str(locs)
+                locs_lower = locs_str.lower()
+                if locs_lower and not any(
+                    k in locs_lower
+                    for k in ["europe", "germany", "emea", "worldwide", "switzerland", "austria", "netherlands", "eu"]
+                ):
+                    continue
+                title = clean_html(item.get("title") or "")
+                if not title or RE_IRRELEVANT_TITLE.search(title):
+                    continue
+                seen_ids.add(guid)
+                org = clean_html(item.get("companyName") or "Unknown")
+                desc = clean_html(item.get("description") or item.get("excerpt") or "")
+                cats = ", ".join(item.get("categories") or [])
+                jobs.append({
+                    "id": f"hm-{abs(hash(guid)) % 10**9}",
+                    "title": title,
+                    "organization": org,
+                    "city": "Remote",
+                    "country": locs_str or "Europe / Remote",
+                    "contractType": item.get("employmentType") or "Full-time",
+                    "seniority": ", ".join(item.get("seniority") or ["Experienced"]) if isinstance(item.get("seniority"), list) else "Experienced",
+                    "rawText": f"{title}. Categories: {cats}. Regions: {locs_str}. {desc}",
+                    "requirements": " ".join(desc.split()[:50]) + ("..." if len(desc.split()) > 50 else ""),
+                    "deadline": "",
+                    "applyUrl": item.get("applicationLink") or "",
+                    "source": "Himalayas",
+                    "isRemote": True,
+                    "englishBySource": True,
+                })
+        except Exception as exc:
+            errors.append(str(exc))
+            break
+
+    status = f"OK ({len(jobs)} kept)" if jobs else f"0 results ({'; '.join(errors)[:160]})"
+    return jobs, status
 
 
 # ==============================================================================
-# 4. GERMAN MARKET GATEKEEPER & SKILL-ANCHOR SCORING
+# 4. GERMAN & EUROPEAN MARKET GATEKEEPER + SKILL ANCHORS
 # ==============================================================================
 def evaluate_gatekeeper(job: dict) -> dict:
     text = job["rawText"]
@@ -552,12 +837,16 @@ def evaluate_gatekeeper(job: dict) -> dict:
     has_c1 = bool(RE_GERMAN_C1.search(text))
     german_optional = bool(RE_GERMAN_PLUS.search(text))
     has_english = bool(RE_ENGLISH_SIGNAL.search(text)) or bool(job.get("englishBySource"))
+    is_french = bool(RE_FRENCH_ONLY.search(text)) and not has_english
 
-    # Hard German C1 knock-out unless working language is explicitly English
     if has_c1 and not german_optional:
         penalty += 30.0
         flags.append("German C1/Native Required (-30)")
         lang_label = "German (C1+ Required)"
+    elif is_french:
+        penalty += 25.0
+        flags.append("French Language Role (-25)")
+        lang_label = "French"
     elif has_english and not has_c1:
         lang_label = "English"
     elif german_optional:
@@ -565,29 +854,25 @@ def evaluate_gatekeeper(job: dict) -> dict:
     else:
         lang_label = "English / German"
 
-    # Completed PhD strictly required (ABD / proposal defended, dissertation not defended)
     if RE_PHD_REQUIRED.search(text):
         penalty += 22.0
         flags.append("Completed PhD Required (-22)")
 
-    # German local building-permit signing authority / full HOAI LP 1-9
     if RE_BAUVORLAGE_HOAI.search(text):
         penalty += 20.0
         flags.append("Bauvorlageberechtigung / Full HOAI (-20)")
 
-    # Pure Scrum Master / Agile Coach roles
     if RE_SCRUM_PURE.search(text):
         penalty += 28.0
         flags.append("Agile/Scrum Role (-28)")
 
-    # Region & Language bonuses
     region_bonus = 0.0
     if any(city in loc for city in SOUTH_WEST_GERMANY):
         region_bonus = 5.0
     elif any(c in loc for c in EUROPE_PREFERRED) or job.get("isRemote"):
         region_bonus = 2.5
 
-    lang_bonus = 4.0 if (has_english and not has_c1) else (2.0 if german_optional else 0.0)
+    lang_bonus = 4.0 if (has_english and not has_c1 and not is_french) else (2.0 if german_optional else 0.0)
 
     return {
         "penalty": penalty,
@@ -599,11 +884,9 @@ def evaluate_gatekeeper(job: dict) -> dict:
 
 
 def compute_skill_anchor_bonus(track: str, text: str) -> tuple[float, list[str]]:
-    """Awards up to +8 pts for explicit verifiable domain skills matching the winning track."""
     lower = text.lower()
     anchors = SKILL_ANCHORS.get(track, [])
     hits = [term for term in anchors if term in lower]
-    # Diminishing returns: 1 hit = +2.5, 2 hits = +4.5, 3 hits = +6.5, 4+ hits = +8.0
     if len(hits) >= 4:
         bonus = 8.0
     elif len(hits) == 3:
@@ -618,14 +901,9 @@ def compute_skill_anchor_bonus(track: str, text: str) -> tuple[float, list[str]]
 
 
 # ==============================================================================
-# 5. STAGE 2 & STAGE 3: MULTI-PROTOTYPE E5 BI-ENCODER + CALIBRATED CROSS-ENCODER
+# 5. STAGE 2 & STAGE 3: EMPIRICALLY CALIBRATED E5 + CROSS-ENCODER + SOURCE BALANCE
 # ==============================================================================
 def calibrate_e5_cosine(sim: float) -> float:
-    """
-    intfloat/multilingual-e5-small cosine similarities for domain-matched job
-    postings vs focused prototypes span roughly [0.73, 0.875].
-    Map [0.73, 0.875] linearly into [0, 100].
-    """
     low, high = 0.73, 0.875
     normalized = (sim - low) / (high - low)
     return max(0.0, min(100.0, normalized * 100.0))
@@ -633,28 +911,59 @@ def calibrate_e5_cosine(sim: float) -> float:
 
 def calibrate_mmarco_logit(logit: float) -> float:
     """
-    Calibrated logistic mapping for cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
-    on job-to-profile matching (where relevant logits typically span -1.0 to +4.5):
-      logit = -4.0 -> ~13%
-      logit = -1.0 -> ~52%
-      logit =  0.0 -> ~69%
-      logit = +1.0 -> ~81%
-      logit = +2.5 -> ~92%
-      logit = +4.0 -> ~97%
+    Empirically calibrated for cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 on
+    long multilingual job postings (observed top-match logits span -1.5 to +2.0):
+      logit = -5.0 -> 11%
+      logit = -3.0 -> 38%
+      logit = -2.0 -> 58%
+      logit = -0.8 -> 78%
+      logit =  0.0 -> 87%
+      logit = +1.0 -> 94%
     """
-    z = (float(logit) + 1.2) / 1.5
+    z = (float(logit) + 2.4) / 1.25
     z = max(-15.0, min(15.0, z))
     return (1.0 / (1.0 + math.exp(-z))) * 100.0
 
 
-def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 80) -> list[dict]:
+def build_balanced_shortlist(candidates: list[dict], max_total: int = 90) -> list[dict]:
+    """
+    Prevents high-volume sources (e.g., Arbeitnow with 1600+ listings) from
+    crowding out smaller high-value sources (Arbeitsagentur, Adzuna, EURAXESS,
+    Jobicy, Remotive, Himalayas) before Stage 3 Cross-Encoder reranking.
+    """
+    candidates_sorted = sorted(candidates, key=lambda x: x["_prelim"], reverse=True)
+    selected = []
+    seen_ids = set()
+
+    # Reserve up to top 12 candidates from every non-empty source first
+    by_source: dict[str, list[dict]] = {}
+    for c in candidates_sorted:
+        by_source.setdefault(c["source"], []).append(c)
+
+    for src, items in by_source.items():
+        for item in items[:12]:
+            if item["id"] not in seen_ids:
+                selected.append(item)
+                seen_ids.add(item["id"])
+
+    # Fill remaining capacity with global top scorers
+    for c in candidates_sorted:
+        if len(selected) >= max_total:
+            break
+        if c["id"] not in seen_ids:
+            selected.append(c)
+            seen_ids.add(c["id"])
+
+    return selected[:max_total]
+
+
+def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 90) -> list[dict]:
     if not jobs:
         return []
 
     print(f"[Stage 2] Loading Bi-Encoder: intfloat/multilingual-e5-small for {len(jobs)} jobs...")
     bi_encoder = SentenceTransformer("intfloat/multilingual-e5-small", device="cpu")
 
-    # Flatten all 12 sub-prototypes (3 per track) and map each index back to its parent track
     proto_texts = []
     proto_tracks = []
     for track_name, protos in TRACK_PROTOTYPES.items():
@@ -676,7 +985,6 @@ def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 80) -> list[d
         show_progress_bar=False,
     )
 
-    # Cosine similarity matrix: shape (num_jobs, num_prototypes)
     sim_matrix = np.matmul(job_embs, proto_embs.T)
 
     stage2_candidates = []
@@ -690,7 +998,6 @@ def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 80) -> list[d
         gk = evaluate_gatekeeper(job)
         skill_bonus, matched_skills = compute_skill_anchor_bonus(best_track, job["rawText"])
 
-        # Preliminary Stage 2 score used to select Top-K candidates for Stage 3
         prelim_score = (
             e5_score
             + skill_bonus
@@ -709,11 +1016,18 @@ def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 80) -> list[d
         job_copy["_prelim"] = prelim_score
         stage2_candidates.append(job_copy)
 
-    stage2_candidates.sort(key=lambda x: x["_prelim"], reverse=True)
-    shortlist = stage2_candidates[:top_k_rerank]
+    shortlist = build_balanced_shortlist(stage2_candidates, max_total=top_k_rerank)
 
-    # Stage 3: Multilingual Cross-Encoder Reranking on Top-K shortlist
-    print(f"[Stage 3] Loading Cross-Encoder: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 for top {len(shortlist)} jobs...")
+    # Stage 2.5: Enrich shortlisted Arbeitsagentur items with full job description text
+    enrich_bundesagentur_details(shortlist, max_calls=20)
+    # Re-evaluate gatekeeper & skill anchors on enriched items
+    for j in shortlist:
+        if j.get("source") == "Arbeitsagentur":
+            j["_gatekeeper"] = evaluate_gatekeeper(j)
+            j["_skillBonus"], j["_matchedSkills"] = compute_skill_anchor_bonus(j["bestTrack"], j["rawText"])
+
+    # Stage 3: Multilingual Cross-Encoder Reranking
+    print(f"[Stage 3] Loading Cross-Encoder: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 for {len(shortlist)} jobs...")
     try:
         reranker = CrossEncoder(
             "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
@@ -738,8 +1052,8 @@ def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 80) -> list[d
         gk = j["_gatekeeper"]
         ce_score = calibrate_mmarco_logit(logit) if use_reranker else j["semanticScore"]
 
-        # Blend Bi-Encoder (45%) + Calibrated Cross-Encoder (55%) + Anchors & Bonuses - Penalty
-        blended = (0.45 * j["semanticScore"]) + (0.55 * ce_score)
+        # Blend Bi-Encoder (50%) + Empirically Calibrated Cross-Encoder (50%) + Anchors & Bonuses - Penalty
+        blended = (0.50 * j["semanticScore"]) + (0.50 * ce_score)
         final_score = round(
             max(
                 0.0,
@@ -754,7 +1068,7 @@ def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 80) -> list[d
             )
         )
 
-        # Prevent roles with hard Gatekeeper knockouts from entering the >=90% priority tier
+        # Keep Gatekeeper-flagged roles below the 90% priority threshold
         if gk["flags"] and final_score >= 90:
             final_score = 84
 
@@ -799,21 +1113,28 @@ def run_transformer_pipeline(jobs: list[dict], top_k_rerank: int = 80) -> list[d
 # 6. MAIN ENTRYPOINT
 # ==============================================================================
 def main():
-    ba_jobs = fetch_bundesagentur()
-    an_jobs = fetch_arbeitnow(max_pages=6)
-    eu_jobs = fetch_euraxess()
-    jc_jobs = fetch_jobicy()
-    rm_jobs = fetch_remotive()
+    fetchers = [
+        ("Arbeitsagentur", fetch_bundesagentur),
+        ("Adzuna", fetch_adzuna),
+        ("EURAXESS", fetch_euraxess),
+        ("Arbeitnow", lambda: fetch_arbeitnow(max_pages=6)),
+        ("Jobicy", fetch_jobicy),
+        ("Remotive", fetch_remotive),
+        ("Himalayas", fetch_himalayas),
+    ]
 
-    source_stats = {
-        "Arbeitsagentur": len(ba_jobs),
-        "Arbeitnow": len(an_jobs),
-        "EURAXESS": len(eu_jobs),
-        "Jobicy": len(jc_jobs),
-        "Remotive": len(rm_jobs),
-    }
-    raw_jobs = ba_jobs + an_jobs + eu_jobs + jc_jobs + rm_jobs
-    print(f"[Stage 1] Source stats: {source_stats} | Total fetched: {len(raw_jobs)}")
+    raw_jobs = []
+    source_stats = {}
+    source_diagnostics = {}
+
+    for name, fn in fetchers:
+        items, diag = fn()
+        raw_jobs.extend(items)
+        source_stats[name] = len(items)
+        source_diagnostics[name] = diag
+
+    print(f"[Stage 1] Source stats: {source_stats}")
+    print(f"[Stage 1] Diagnostics: {json.dumps(source_diagnostics, ensure_ascii=False)}")
 
     # Deduplicate by normalized (title, organization), keeping the richer description
     unique = {}
@@ -827,22 +1148,22 @@ def main():
     deduped = list(unique.values())
     print(f"[Stage 1] Unique relevant jobs entering Stage 2: {len(deduped)}")
 
-    ranked = run_transformer_pipeline(deduped, top_k_rerank=80)
+    ranked = run_transformer_pipeline(deduped, top_k_rerank=90)
 
-    # Always keep all >=90% priority matches + top solid matches down to 55% (up to 40 total)
     priority_90 = [j for j in ranked if j["fitScore"] >= 90 and not j["knockoutFlags"]]
-    selected = [j for j in ranked if j["fitScore"] >= 55][:40]
-    if len(selected) < 15:
-        selected = ranked[:20]
+    selected = [j for j in ranked if j["fitScore"] >= 60][:45]
+    if len(selected) < 20:
+        selected = ranked[:25]
 
     payload = {
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "modelPipeline": {
-            "stage1": "Arbeitsagentur (21d) + Arbeitnow + EURAXESS + Jobicy + Remotive + Gatekeeper",
-            "stage2": "intfloat/multilingual-e5-small (12 Multi-Prototype 4-Track Max-Pooling)",
-            "stage3": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 (Calibrated Logit + Skill Anchors)",
+            "stage1": "Arbeitsagentur + Adzuna (DE/CH/AT/NL) + EURAXESS + Arbeitnow + Jobicy + Remotive + Himalayas",
+            "stage2": "intfloat/multilingual-e5-small (12 Multi-Prototype 4-Track + Source Balancing)",
+            "stage3": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 (Empirically Calibrated Logit + Skill Anchors)",
         },
         "sourceStats": source_stats,
+        "sourceDiagnostics": source_diagnostics,
         "totalScanned": len(deduped),
         "priority90Count": len(priority_90),
         "jobs": selected,
@@ -855,10 +1176,10 @@ def main():
         f"[Done] Saved {len(selected)} jobs "
         f"({len(priority_90)} clean matches >= 90%) to daily_jobs.json"
     )
-    for j in selected[:10]:
+    for j in selected[:12]:
         print(
             f"  - [{j['fitScore']}%] {j['title']} @ {j['organization']} "
-            f"({j['source']} | E5={j['semanticScore']} | CE={j['rerankScore']} | Flags={j['knockoutFlags']})"
+            f"({j['city']}, {j['country']} | {j['source']} | E5={j['semanticScore']} | CE={j['rerankScore']})"
         )
 
 
